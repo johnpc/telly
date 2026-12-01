@@ -312,7 +312,7 @@ class TellyWorld(
         private const val LONG_PRESS_STEP_MS = 150L
         private const val FOCUS_SETTLE_MS = 350L
         private const val KEY_RETRY_MS = 100L
-        private const val QUICK_BAR_SLOTS = 9
+        private const val QUICK_BAR_SLOTS = 10
         private const val TAG = "TellyE2E"
     }
 }

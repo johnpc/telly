@@ -31,10 +31,23 @@ class EpgRepository(
     /** Phase log (download / parse / store) so a slow or stuck step is visible. */
     private val trace: (String) -> Unit = {},
 ) {
-    /** Downloads + stores the EPG at [epgUrl]; returns the programme count. */
-    suspend fun refresh(epgUrl: String): Int =
+    /**
+     * Downloads + stores the EPG at [epgUrl]; returns the programme count.
+     * [userAgent] is the owning playlist's User-Agent (per-playlist setting >
+     * global): providers that gate the playlist on a UA gate the guide on it
+     * too, and the request used to send OkHttp's default.
+     */
+    suspend fun refresh(
+        epgUrl: String,
+        userAgent: String? = null,
+    ): Int =
         withContext(Dispatchers.IO) {
-            val request = Request.Builder().url(epgUrl).build()
+            val request =
+                Request
+                    .Builder()
+                    .url(epgUrl)
+                    .apply { userAgent?.let { header("User-Agent", it) } }
+                    .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     throw IOException("HTTP ${response.code} while downloading EPG")

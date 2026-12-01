@@ -12,6 +12,7 @@ import com.johncorser.telly.features.multiview.MultiviewScreen
 import com.johncorser.telly.features.onboarding.OnboardingRestore
 import com.johncorser.telly.features.playback.PlaybackDeps
 import com.johncorser.telly.features.playback.PlaybackScreen
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
 import com.johncorser.telly.features.recording.RecordingDeps
 import com.johncorser.telly.features.recording.RecordingsScreen
@@ -26,7 +27,7 @@ internal fun RootScreenRoutes(
     settingsOpen: Boolean,
     navigator: Navigator,
     repository: PlaylistRepository,
-    fetchPlaylist: suspend (String) -> String,
+    loadPlaylist: suspend (String) -> PlaylistLoadResult,
     playbackDeps: PlaybackDeps,
     guideDeps: GuideDeps,
     searchDeps: SearchDeps,
@@ -39,7 +40,7 @@ internal fun RootScreenRoutes(
     ScreenCrossfade(baseRoute) { target ->
         when (target) {
             Route.Boot, Route.Settings, Route.Welcome, Route.AddPlaylistWizard ->
-                RootScreenOnboardingRoutes(target, navigator, repository, fetchPlaylist, onboardingRestore)
+                RootScreenOnboardingRoutes(target, navigator, repository, loadPlaylist, onboardingRestore)
             // BACK/TV-guide card leave playback for the guide as its
             // new root: BACK at guide root then exits the app with no
             // confirmation, the device-verified free-tier BACK chain. The

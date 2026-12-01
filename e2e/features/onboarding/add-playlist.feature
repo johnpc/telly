@@ -46,13 +46,35 @@ Feature: Add playlist onboarding
     And I select "Next"
     Then I see "Enter a valid http(s) URL"
 
-  Scenario: An unreachable playlist reports a load error
+  # Typed load failures (2026-12-01): the URL step names WHY, so "error with
+  # the M3U" is answerable without a debugger. One scenario per shape the
+  # fixture host can stage; the rest are JVM-tested (FetchFailures).
+  Scenario: A missing playlist reports its HTTP status
     When I select "Add playlist"
     And I select "M3U playlist"
     And I select "Enter URL"
     And I type "http://10.0.2.2:8090/does-not-exist.m3u"
     And I select "Next"
-    Then I see "Could not load the playlist. Check the URL and try again."
+    Then I see "Couldn't load playlist: HTTP 404"
+
+  Scenario: A login page served instead of a playlist is reported as not an M3U
+    Given the playlist server answers with a login page
+    When I select "Add playlist"
+    And I select "M3U playlist"
+    And I select "Enter URL"
+    And I type "http://10.0.2.2:8090/playlist.m3u"
+    And I select "Next"
+    Then I see "Couldn't load playlist: Not an M3U playlist"
+    And I see "text/html"
+
+  Scenario: An empty response is reported as an empty body
+    Given the playlist server answers with an empty body
+    When I select "Add playlist"
+    And I select "M3U playlist"
+    And I select "Enter URL"
+    And I type "http://10.0.2.2:8090/playlist.m3u"
+    And I select "Next"
+    Then I see "Couldn't load playlist: The server sent an empty response"
 
   # Reinstall-proof restore: the automatic backup in Documents/telly offers
   # itself on the welcome screen. The harness cannot drive a real

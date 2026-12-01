@@ -22,6 +22,7 @@ import com.johncorser.telly.features.guide.GuideDeps
 import com.johncorser.telly.features.multiview.MultiviewDeps
 import com.johncorser.telly.features.onboarding.OnboardingRestore
 import com.johncorser.telly.features.playback.PlaybackDeps
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
 import com.johncorser.telly.features.recording.RecordingDeps
 import com.johncorser.telly.features.reminders.ReminderScreenPopupHost
@@ -36,7 +37,7 @@ import com.johncorser.telly.features.vod.VodDeps
 fun RootScreen(
     navigator: Navigator,
     repository: PlaylistRepository,
-    fetchPlaylist: suspend (String) -> String,
+    loadPlaylist: suspend (String) -> PlaylistLoadResult,
     playbackDeps: PlaybackDeps,
     guideDeps: GuideDeps,
     settingsGraph: SettingsGraph,
@@ -76,7 +77,7 @@ fun RootScreen(
                                 settingsOpen,
                                 navigator,
                                 repository,
-                                fetchPlaylist,
+                                loadPlaylist,
                                 playbackDeps,
                                 guideDeps,
                                 searchDeps,
@@ -92,6 +93,7 @@ fun RootScreen(
                                 graph = settingsGraph,
                                 onAddPlaylist = { navigator.push(Route.AddPlaylistWizard) },
                                 onClose = { navigator.pop() },
+                                onShareDiagnostics = { context, report -> context.shareDiagnostics(report) },
                             )
                         }
                         if (reminders != null) ReminderScreenPopupHost(reminders, navigator)

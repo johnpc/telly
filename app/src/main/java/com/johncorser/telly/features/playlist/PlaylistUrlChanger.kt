@@ -1,7 +1,5 @@
 package com.johncorser.telly.features.playlist
 
-import kotlinx.coroutines.CancellationException
-
 /**
  * Settings -> playlist -> "Playlist URL": moves a stored playlist to a new
  * URL. The new URL is fetched and parsed FIRST — a failure keeps the old
@@ -11,7 +9,7 @@ import kotlinx.coroutines.CancellationException
  * playlist's custom EPG sources) and the fresh parse is imported.
  */
 class PlaylistUrlChanger(
-    private val fetchPlaylist: suspend (String) -> String,
+    private val loadPlaylist: suspend (String) -> PlaylistLoadResult,
     private val repository: PlaylistRepository,
     private val rekeySettings: (oldUrl: String, newUrl: String) -> Unit,
     private val rekeyEpgSources: suspend (oldUrl: String, newUrl: String) -> Unit,
@@ -21,10 +19,7 @@ class PlaylistUrlChanger(
         oldUrl: String,
         newUrl: String,
     ): Boolean {
-        val parsed =
-            runCatching { M3uParser.parse(fetchPlaylist(newUrl)) }
-                .onFailure { if (it is CancellationException) throw it }
-                .getOrNull()
+        val parsed = (loadPlaylist(newUrl) as? PlaylistLoadResult.Loaded)?.playlist
         return parsed != null && rekey(oldUrl, newUrl, parsed)
     }
 

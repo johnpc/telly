@@ -72,4 +72,11 @@ interface PlayerEngine {
 
     /** Live Hardware/Software decoder preference; tunes apply per-channel overrides. */
     val decoders: DecoderPreferences get() = DecoderPreferences.NONE
+
+    /**
+     * Live playback statistics of the tuned stream ("Stream info" overlay +
+     * the diagnostics report). Engines that collect none expose the empty
+     * session, so every reader can render without a null check.
+     */
+    val stats: StateFlow<PlaybackSessionSummary> get() = PlaybackSessionSummary.NONE
 }

@@ -1,6 +1,11 @@
 package com.johncorser.telly.features.onboarding
 
+import com.johncorser.telly.features.playlist.FetchProbe
 import com.johncorser.telly.features.playlist.InMemoryPlaylistRepository
+import com.johncorser.telly.features.playlist.M3uParseStats
+import com.johncorser.telly.features.playlist.M3uParser
+import com.johncorser.telly.features.playlist.PlaylistLoadFailure
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -12,7 +17,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 class AddPlaylistViewModelTest {
     private val playlistBody =
@@ -21,8 +25,18 @@ class AddPlaylistViewModelTest {
             "#EXTINF:-1 group-title=\"Kids\",Kids Zone\nhttp://stream.example/2.ts"
     private val repository = InMemoryPlaylistRepository()
 
-    private fun CoroutineScope.viewModel(fetch: suspend (String) -> String = { playlistBody }) =
-        AddPlaylistViewModel(scope = this, fetchPlaylist = fetch, repository = repository)
+    /** The loader's happy path over a body: what PlaylistLoader returns for it. */
+    private fun loaded(body: String): PlaylistLoadResult {
+        val playlist = M3uParser.parse(body)
+        return PlaylistLoadResult.Loaded(
+            playlist = playlist,
+            probe = FetchProbe(sourceUrl = "http://example.com/playlist.m3u", status = 200),
+            parse = M3uParseStats.of(body, playlist),
+        )
+    }
+
+    private fun CoroutineScope.viewModel(load: suspend (String) -> PlaylistLoadResult = { loaded(playlistBody) }) =
+        AddPlaylistViewModel(scope = this, loadPlaylist = load, repository = repository)
 
     @Test
     fun `starts on the type chooser`() =
@@ -52,7 +66,7 @@ class AddPlaylistViewModelTest {
             vm.setUrl("ftp://example.com/playlist.m3u")
             vm.submitUrl()
 
-            assertEquals(WizardError.INVALID_URL, vm.state.value.error)
+            assertEquals(WizardError.InvalidUrl, vm.state.value.error)
             assertEquals(WizardStep.URL_ENTRY, vm.state.value.step)
         }
 
@@ -184,7 +198,7 @@ class AddPlaylistViewModelTest {
             advanceUntilIdle()
 
             assertEquals(WizardStep.EPG_URL, vm.state.value.step)
-            assertEquals(WizardError.INVALID_URL, vm.state.value.error)
+            assertEquals(WizardError.InvalidUrl, vm.state.value.error)
             assertTrue(repository.playlists.value.isEmpty())
 
             vm.setEpgUrl("http://epg.example/fixed.xml")
@@ -260,9 +274,13 @@ class AddPlaylistViewModelTest {
         }
 
     @Test
-    fun `fetch failures return to url entry with a load error`() =
+    fun `load failures return to url entry with the typed reason`() =
         runTest {
-            val vm = viewModel(fetch = { throw IOException("boom") })
+            val failure = PlaylistLoadFailure.HttpStatus(403)
+            val vm =
+                viewModel(
+                    load = { url -> PlaylistLoadResult.Failed(failure, FetchProbe(sourceUrl = url, status = 403)) },
+                )
             vm.chooseType(PlaylistType.M3U)
             vm.setUrl("http://example.com/playlist.m3u")
 
@@ -270,7 +288,7 @@ class AddPlaylistViewModelTest {
             advanceUntilIdle()
 
             assertEquals(WizardStep.URL_ENTRY, vm.state.value.step)
-            assertEquals(WizardError.LOAD_FAILED, vm.state.value.error)
+            assertEquals(WizardError.LoadFailed(failure), vm.state.value.error)
             assertTrue(repository.playlists.value.isEmpty())
         }
 
@@ -331,7 +349,7 @@ class AddPlaylistViewModelTest {
     @Test
     fun `back during processing cancels the load and returns to url entry`() =
         runTest {
-            val vm = viewModel(fetch = { awaitCancellation() })
+            val vm = viewModel(load = { awaitCancellation() })
             vm.chooseType(PlaylistType.M3U)
             vm.setUrl("http://example.com/playlist.m3u")
             vm.submitUrl()

@@ -98,6 +98,65 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-01** Playlist + playback diagnostics (user report: "error with
+  the M3U", although the playlist works in other apps). **(1) Typed load
+  failures.** `PlaylistLoadFailure` (InvalidUrl · Unreachable · Tls ·
+  CleartextBlocked · HttpStatus(code) · TimedOut(elapsedMs, bytesReceived) ·
+  EmptyBody · NotAPlaylist(contentType, firstLine) · NoChannels) replaces the
+  generic "load failed": `M3uFetcher` now measures the round trip
+  (`FetchProbe`: status, content-type, final URL after redirects, bytes,
+  elapsed, UA sent) and every failure is a `PlaylistLoadException` carrying
+  the typed reason; `FetchFailures` maps exceptions (DNS/connect/TLS/
+  cleartext-refusal/timeout) onto it. `PlaylistLoader` is the ONE fetch +
+  parse + classify path the wizard, Update playlist, the background
+  refresher, the URL edit and Test playlist share, and it treats a 200 that
+  is not an M3U (`NotAPlaylist`) or holds no channel (`NoChannels`) as a
+  failure, so a captive-portal login page can no longer wipe a working
+  playlist. `PlaylistUpdater` returns `PlaylistUpdateResult`, never a
+  boolean; the wizard shows "Couldn't load playlist: HTTP 403" and settings
+  "Couldn't update playlist: HTTP 403". The reason is PERSISTED (Room v14
+  `lastFailure`/`lastFailedAtMs`, `StateMigrations.MIGRATION_13_14`) and the
+  per-playlist pane's new "Last update" row reads it through
+  `PlaylistHealth`. **(2) Playlist timeouts are per connect/read**
+  (20 s/30 s), never a whole-call bound: a 100k-channel Xtream playlist
+  streams for minutes and a call timeout would truncate it (the previous
+  client used OkHttp's 10 s defaults); the shared `RefreshGate` still bounds
+  the whole import. The cleartext check came out clean —
+  `network_security_config.xml` already permits plain `http://` for all
+  domains — and the `CleartextBlocked` state exists so a future policy
+  change says so instead of failing namelessly. **(3) The EPG download now
+  sends the playlist's User-Agent** (it sent OkHttp's default while playlist
+  and stream requests honored the setting): `EpgFetch.refresh` takes the
+  owning playlist's URL and `EpgRepository` sets the header. **(4) Playlist
+  diagnostics**: the per-playlist pane gained "Test playlist" (fetch + parse
+  with NO import, result dialog) and "Copy diagnostics report"
+  (ClipboardManager + an ACTION_SEND chooser only when something resolves it
+  — most TV builds resolve nothing — AND the full report rendered as
+  focusable rows, because a TV with no clipboard consumer must still be able
+  to read it with the D-pad). The report is pure-JVM built
+  (`features/diagnostics/DiagnosticsReport`): app versionName/versionCode,
+  device + Android version, UTC timestamp, source and final URL, HTTP
+  status, content-type, bytes, elapsed, UA, `#EXTM3U` present, EXTINF count,
+  channels, groups, `url-tvg`, the first 3 lines, the typed failure, the
+  playlist/EPG status and the last playback session — every URL through
+  `UrlRedactor` (userinfo, credential query params and the Xtream
+  `/live/<user>/<pass>/` and `/<user>/<pass>/<id>.ext` path idioms), tested
+  to contain no credential. **(5) Stream info**: `PlaybackStats` (pure,
+  clock injected, fed by the `StatsAnalytics` Media3 adapter — the engine
+  itself stays statistics-free, so a fake engine drives it identically)
+  records a `PlaybackSessionSummary` per play: redacted stream URL,
+  container, codecs, resolution, bitrate, time-to-first-frame, rebuffers,
+  dropped frames and the last `PlaybackException.errorCodeName`. A tenth
+  quick-bar slot ("Stream info", telly addition — the reference has no
+  playback-diagnostics surface) shows it over the video, and
+  `PlaybackSessionLog.shared` (the `PipState.shared` idiom) hands the last
+  session to the report. e2e: typed wizard errors (404 / login page / empty
+  body via the fixture host's new `playlistResponse` switch), the failed
+  update + its persisted reason, Test playlist pass/fail, the on-screen
+  report + clipboard, and the Stream-info overlay. Verified on the mini:
+  quality.sh green + the add-playlist, settings and watch-and-zap
+  acceptance legs.
+
 - **2026-11-16** Shield field fixes (director: "the EPG is empty" + "playback
   freezes randomly where TiviMate doesn't"). Diagnosed on the director's
   Shield with a debugger, logcat and A/B screen recordings. **(1) EPG refresh

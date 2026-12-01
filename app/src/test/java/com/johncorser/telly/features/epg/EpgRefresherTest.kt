@@ -17,8 +17,8 @@ class EpgRefresherTest {
     private val refreshedUrls = mutableListOf<String>()
 
     private fun refresher(
-        refresh: suspend (String) -> Int = {
-            refreshedUrls += it
+        refresh: suspend (String, String) -> Int = { url, _ ->
+            refreshedUrls += url
             1
         },
     ) = EpgRefresher(
@@ -68,7 +68,7 @@ class EpgRefresherTest {
             coEvery { playlistDao.all() } returns
                 listOf(playlist(1, "http://e/bad.xml"), playlist(2, "http://e/good.xml"))
             val refresher =
-                refresher { url ->
+                refresher { url, _ ->
                     if (url.contains("bad")) throw IOException("boom") else 1
                 }
 
@@ -88,7 +88,7 @@ class EpgRefresherTest {
                     scheduler = RefreshScheduler(),
                     clock = { nowMs },
                     fetch =
-                        EpgFetch({
+                        EpgFetch({ _, _ ->
                             attempts += 1
                             throw IOException("dead")
                         }),
@@ -120,8 +120,8 @@ class EpgRefresherTest {
                     clock = { nowMs },
                     fetch =
                         EpgFetch(
-                            refresh = {
-                                refreshedUrls += it
+                            refresh = { url, _ ->
+                                refreshedUrls += url
                                 1
                             },
                         ),
@@ -153,8 +153,8 @@ class EpgRefresherTest {
                     clock = { nowMs },
                     fetch =
                         EpgFetch(
-                            refresh = {
-                                refreshedUrls += it
+                            refresh = { url, _ ->
+                                refreshedUrls += url
                                 1
                             },
                         ),
@@ -175,7 +175,7 @@ class EpgRefresherTest {
                     playlistDao = playlistDao,
                     scheduler = RefreshScheduler(),
                     clock = { nowMs },
-                    fetch = EpgFetch(refresh = { url -> if (url.contains("bad")) throw IOException("boom") else 1 }),
+                    fetch = EpgFetch(refresh = { url, _ -> if (url.contains("bad")) throw IOException("boom") else 1 }),
                     customSources = { listOf("http://e/bad.xml") },
                 )
 
@@ -192,7 +192,7 @@ class EpgRefresherTest {
                     playlistDao = playlistDao,
                     scheduler = RefreshScheduler(),
                     clock = { nowMs },
-                    fetch = EpgFetch(refresh = { throw IOException("boom") }),
+                    fetch = EpgFetch(refresh = { _, _ -> throw IOException("boom") }),
                     customSources = { listOf("http://e/bad2.xml") },
                 )
 
@@ -212,7 +212,7 @@ class EpgRefresherTest {
                     scheduler = RefreshScheduler(),
                     clock = { now },
                     fetch =
-                        EpgFetch({ url ->
+                        EpgFetch({ url, _ ->
                             if (failNext) throw IOException("transient") else refreshedUrls += url
                             1
                         }),
@@ -245,7 +245,7 @@ class EpgRefresherTest {
                     clock = { nowMs },
                     fetch =
                         EpgFetch(
-                            refresh = { throw cause },
+                            refresh = { _, _ -> throw cause },
                             warn = { message, error -> warnings += message to error },
                         ),
                 )
@@ -305,7 +305,7 @@ class EpgRefresherTest {
                     playlistDao = playlistDao,
                     scheduler = RefreshScheduler(),
                     clock = { nowMs },
-                    fetch = EpgFetch(refresh = { 1 }),
+                    fetch = EpgFetch(refresh = { _, _ -> 1 }),
                     retention =
                         EpgRetention(
                             keepPastMs = { EpgRefresher.daysToMs(2) },

@@ -4,9 +4,14 @@ import com.johncorser.telly.core.settings.InMemoryKeyValueStore
 import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.features.epg.InMemoryEpgSourceStore
+import com.johncorser.telly.features.playlist.FetchProbe
 import com.johncorser.telly.features.playlist.InMemoryPlaylistRepository
 import com.johncorser.telly.features.playlist.M3uChannel
+import com.johncorser.telly.features.playlist.M3uParseStats
+import com.johncorser.telly.features.playlist.M3uParser
 import com.johncorser.telly.features.playlist.M3uPlaylist
+import com.johncorser.telly.features.playlist.PlaylistLoadFailure
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,7 +23,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 /** The spinner + completion-message feedback of the manual update rows. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,19 +52,29 @@ class SettingsViewModelRefreshTest {
                 SettingsActions(
                     updater =
                         PlaylistUpdater(
-                            fetchPlaylist = { url ->
+                            loadPlaylist = { url ->
                                 gate?.await()
                                 fetched += url
-                                if (url in failFetches) throw IOException("boom")
-                                body
+                                if (url in failFetches) failedLoad(url) else loadedBody(url)
                             },
                             repository = playlists,
                         ),
                     updateEpgNow = { epgResult },
                     backup = SettingsBackupManager(settings, playlists),
                 ),
-            versionName = "0.1.0",
         )
+
+    private fun loadedBody(url: String): PlaylistLoadResult {
+        val playlist = M3uParser.parse(body)
+        return PlaylistLoadResult.Loaded(
+            playlist = playlist,
+            probe = FetchProbe(sourceUrl = url, status = 200),
+            parse = M3uParseStats.of(body, playlist),
+        )
+    }
+
+    private fun failedLoad(url: String): PlaylistLoadResult =
+        PlaylistLoadResult.Failed(PlaylistLoadFailure.HttpStatus(403), FetchProbe(sourceUrl = url, status = 403))
 
     private fun TestScope.model(): SettingsViewModel =
         graph().viewModel(
@@ -98,7 +112,7 @@ class SettingsViewModelRefreshTest {
         }
 
     @Test
-    fun `a failed fetch reports the failure instead of staying silent`() =
+    fun `a failed fetch reports the typed reason instead of staying silent`() =
         runTest {
             seedPlaylist()
             failFetches = setOf("http://p/x.m3u")
@@ -107,7 +121,7 @@ class SettingsViewModelRefreshTest {
 
             model.activate(RowIds.PLAYLIST_UPDATE_NOW)
 
-            assertEquals("Playlist update failed", model.refreshState.value.message)
+            assertEquals("Couldn't update playlist: HTTP 403", model.refreshState.value.message)
             assertNull(model.refreshState.value.busyRowId)
         }
 

@@ -4,6 +4,7 @@ import com.johncorser.telly.core.settings.InMemoryKeyValueStore
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.features.epg.EpgSource
+import com.johncorser.telly.features.playlist.PlaylistStamps
 import com.johncorser.telly.testutil.testChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,13 +99,14 @@ class SettingsRowsTest {
     }
 
     @Test
-    fun `playlist detail matches capture 20 with every row unlocked`() {
+    fun `playlist detail matches capture 20 plus the diagnostics block, every row unlocked`() {
         val rows = playlistDetailRows(s, item)
         assertEquals(
             listOf(
                 "Enable playlist", "Playlist name", "Playlist URL", "EPG sources", "User-Agent",
                 "Manage groups", "Update options", "Update interval, hours", "Update on app start",
-                "Update playlist", "Delete playlist",
+                "Update playlist", "Last update", "Diagnostics", "Test playlist",
+                "Copy diagnostics report", "Delete playlist",
             ),
             titles(rows),
         )
@@ -112,13 +114,23 @@ class SettingsRowsTest {
         assertEquals("1 source", (rows[3] as SettingsRow.Value).summary)
         // The reference sells these as premium; telly ships them unlocked
         // (charter precedent), so no detail row is locked at all.
-        assertFalse((rows[2] as SettingsRow.Value).locked)
-        assertFalse((rows[4] as SettingsRow.Value).locked)
-        assertFalse((rows[5] as SettingsRow.Value).locked)
-        assertFalse((rows[7] as SettingsRow.Value).locked)
-        assertFalse((rows[8] as SettingsRow.Toggle).locked)
-        assertFalse((rows[9] as SettingsRow.Action).locked)
-        assertFalse((rows[10] as SettingsRow.Action).locked)
+        assertTrue(rows.none { it.isLocked() })
+    }
+
+    @Test
+    fun `the last-update row reads the stored stamps`() {
+        assertEquals("Never updated", detailSummary(DiagnosticsRowIds.PLAYLIST_STATUS))
+
+        val failed =
+            item.copy(
+                stamps = PlaylistStamps(lastUpdatedMs = 1_000, lastFailure = "HTTP 403", lastFailedAtMs = 2_000),
+            )
+        val summary =
+            (playlistDetailRows(s, failed).first { it.id == DiagnosticsRowIds.PLAYLIST_STATUS } as SettingsRow.Value)
+                .summary
+                .orEmpty()
+
+        assertTrue(summary, summary.endsWith(": HTTP 403"))
     }
 
     @Test

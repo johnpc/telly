@@ -34,18 +34,27 @@ private suspend fun messageOf(work: suspend () -> String): String =
             "Update failed"
         }
 
-/** "Update playlist" (detail pane): re-fetches the one URL. */
+/** "Update playlist" (detail pane): re-fetches the one URL, naming the failure. */
 internal suspend fun SettingsViewModel.updatePlaylistMessage(url: String): String =
-    if (updater.update(url)) "Playlist updated" else "Playlist update failed"
+    when (val result = updater.update(url)) {
+        is PlaylistUpdateResult.Updated -> "Playlist updated"
+        is PlaylistUpdateResult.Failed -> "Couldn't update playlist: ${result.failure.message()}"
+    }
 
-/** "Update all playlists": every stored URL, folded into one line. */
+/**
+ * "Update all playlists": every stored URL, folded into one line. A single
+ * failure names its reason; several report how many landed.
+ */
 internal suspend fun SettingsViewModel.updateAllPlaylistsMessage(): String {
     val urls = playlistItems.value.map { it.url }
-    val updated = updater.updateAll(urls).size
+    val results = updater.updateAll(urls)
+    val failures = results.values.filterIsInstance<PlaylistUpdateResult.Failed>()
     return when {
-        updated == urls.size && urls.isNotEmpty() -> "Playlists updated"
-        updated == 0 -> "Playlist update failed"
-        else -> "Updated $updated of ${urls.size} playlists"
+        failures.isEmpty() && urls.isNotEmpty() -> "Playlists updated"
+        failures.size == urls.size && failures.size == 1 ->
+            "Couldn't update playlist: ${failures.first().failure.message()}"
+        failures.size == urls.size -> "Couldn't update playlists: ${failures.first().failure.message()}"
+        else -> "Updated ${urls.size - failures.size} of ${urls.size} playlists"
     }
 }
 

@@ -6,13 +6,13 @@ import org.junit.Test
 
 class QuickBarTest {
     @Test
-    fun `the nine captured slots render in order with live stream labels`() {
+    fun `the captured slots plus Stream info render in order with live stream labels`() {
         val items = QuickBar.items(VideoDetails(1280, 720, 25f, 1))
 
         assertEquals(
             listOf(
                 "Search", "Channels list", "Recordings", "Multiview",
-                "Picture-in-picture", "1280 × 720", "Mono", "0 ms", "Off",
+                "Picture-in-picture", "1280 × 720", "Mono", "0 ms", "Off", "Stream info",
             ),
             items.map { it.label },
         )

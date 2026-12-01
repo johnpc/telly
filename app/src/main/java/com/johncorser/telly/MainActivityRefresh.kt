@@ -7,7 +7,7 @@ import com.johncorser.telly.core.playlistRefresher
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.features.epg.epgRelevantChanges
 import com.johncorser.telly.features.playback.PlaybackTime
-import com.johncorser.telly.features.playlist.M3uFetcher
+import com.johncorser.telly.features.playlist.PlaylistLoader
 import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.launch
 
@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 // classes — these are thin launch wrappers).
 
 /** Update playlists at launch (forced/due) and per minute while running. */
-internal fun MainActivity.keepPlaylistsFresh(fetcher: M3uFetcher) {
-    val refresher = ServiceLocator.playlistRefresher(this, fetcher::fetch)
+internal fun MainActivity.keepPlaylistsFresh(loader: PlaylistLoader) {
+    val refresher = ServiceLocator.playlistRefresher(this, loader::load)
     lifecycleScope.launch { refresher.run(PlaybackTime.minuteBoundaryTicks(ServiceLocator.clock)) }
 }
 

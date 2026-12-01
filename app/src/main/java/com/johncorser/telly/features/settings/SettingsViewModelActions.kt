@@ -60,6 +60,7 @@ internal fun SettingsViewModel.runPlaylistAction(rowId: String) {
         RowIds.UPDATE_ALL_PLAYLISTS -> runRefresh(rowId) { updateAllPlaylistsMessage() }
         RowIds.PLAYLIST_UPDATE_NOW ->
             currentDetailUrl()?.let { url -> runRefresh(rowId) { updatePlaylistMessage(url) } }
+        DiagnosticsRowIds.PLAYLIST_TEST, DiagnosticsRowIds.PLAYLIST_DIAGNOSTICS -> runDiagnosticsAction(rowId)
         RowIds.PLAYLIST_ENABLE -> currentDetailUrl()?.let { flip(playlistEnabledSetting(it)) }
         RowIds.PLAYLIST_DELETE -> confirmDeleteOverlay()
         RowIds.PLAYLIST_NAME -> renameOverlay()

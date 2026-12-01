@@ -13,7 +13,7 @@ import com.johncorser.telly.core.sharedRefreshGate
 import com.johncorser.telly.features.onboarding.OnboardingRestore
 import com.johncorser.telly.features.onboarding.RestoreRunner
 import com.johncorser.telly.features.onboarding.WelcomeRestore
-import com.johncorser.telly.features.playlist.M3uFetcher
+import com.johncorser.telly.features.playlist.PlaylistLoader
 import com.johncorser.telly.features.settings.AutoBackupState
 import com.johncorser.telly.features.settings.ConfigAutoBackup
 import com.johncorser.telly.features.settings.MediaStoreBackupDocuments
@@ -76,7 +76,7 @@ internal fun stopConfigBackup() {
 }
 
 /** The welcome screen's "Restore previous setup" platform hooks. */
-internal fun MainActivity.onboardingRestore(fetcher: M3uFetcher): OnboardingRestore {
+internal fun MainActivity.onboardingRestore(loader: PlaylistLoader): OnboardingRestore {
     val settings = ServiceLocator.settingsRepository(this)
     val repository = ServiceLocator.playlistRepository(this)
     val store = MediaStoreBackupDocuments(applicationContext)
@@ -86,7 +86,7 @@ internal fun MainActivity.onboardingRestore(fetcher: M3uFetcher): OnboardingRest
             playlistUrls = { repository.playlists.first().map { it.sourceUrl } },
             updatePlaylists = {
                     urls ->
-                PlaylistUpdater(fetcher::fetch, repository, sharedRefreshGate).updateAll(urls)
+                PlaylistUpdater(loader::load, repository, sharedRefreshGate, ServiceLocator.clock).updateAll(urls)
             },
             channelCount = { ServiceLocator.database(this).channelDao().totalCount() },
         )

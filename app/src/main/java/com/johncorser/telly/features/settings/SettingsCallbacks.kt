@@ -11,4 +11,6 @@ class SettingsCallbacks(
     /** Mutable: the SAF launcher only exists once the screen is composed. */
     var onImportBackup: () -> Unit = {},
     val onOpenPrivacyPolicy: () -> Unit = {},
+    /** "Copy diagnostics report": clipboard + the ACTION_SEND share sheet. */
+    val onShareDiagnostics: (report: String) -> Unit = {},
 )

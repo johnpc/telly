@@ -38,6 +38,7 @@ internal fun PlaybackScreenMenuLayers(
                 )
             is PlaybackOverlay.TrackPicker -> PlaybackScreenTrackPicker(viewModel.trackPickers, active.kind)
             is PlaybackOverlay.GroupTool -> GroupToolScreen(active.session)
+            is PlaybackOverlay.StreamInfo -> PlaybackScreenStreamInfo(viewModel)
             is PlaybackOverlay.ComingSoon ->
                 OnboardingScreenMessage(
                     headline = active.feature,

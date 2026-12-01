@@ -4,9 +4,14 @@ import com.johncorser.telly.core.settings.InMemoryKeyValueStore
 import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.features.epg.InMemoryEpgSourceStore
+import com.johncorser.telly.features.playlist.FetchProbe
 import com.johncorser.telly.features.playlist.InMemoryPlaylistRepository
 import com.johncorser.telly.features.playlist.M3uChannel
+import com.johncorser.telly.features.playlist.M3uParseStats
+import com.johncorser.telly.features.playlist.M3uParser
 import com.johncorser.telly.features.playlist.M3uPlaylist
+import com.johncorser.telly.features.playlist.PlaylistLoadFailure
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistUrlChanger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,7 +23,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 /** The playlist-extras rows: URL edit, UA, update options, Manage groups. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,8 +40,17 @@ class SettingsViewModelPlaylistExtrasTest {
         http://s/1.ts
         """.trimIndent()
 
-    private val fetch: suspend (String) -> String = {
-        if (fetchFails) throw IOException("down") else body
+    private val load: suspend (String) -> PlaylistLoadResult = { url ->
+        if (fetchFails) {
+            PlaylistLoadResult.Failed(PlaylistLoadFailure.HttpStatus(500), FetchProbe(sourceUrl = url, status = 500))
+        } else {
+            val playlist = M3uParser.parse(body)
+            PlaylistLoadResult.Loaded(
+                playlist,
+                FetchProbe(sourceUrl = url, status = 200),
+                M3uParseStats.of(body, playlist),
+            )
+        }
     }
 
     private fun graph(): SettingsGraph =
@@ -47,18 +60,17 @@ class SettingsViewModelPlaylistExtrasTest {
             parental = ParentalControls(settings),
             actions =
                 SettingsActions(
-                    updater = PlaylistUpdater(fetch, playlists),
+                    updater = PlaylistUpdater(load, playlists),
                     updateEpgNow = { 0 },
                     backup = SettingsBackupManager(settings, playlists),
                     changePlaylistUrl =
                         PlaylistUrlChanger(
-                            fetchPlaylist = fetch,
+                            loadPlaylist = load,
                             repository = playlists,
                             rekeySettings = { old, new -> PlaylistKeyMigration.apply(settings, old, new) },
                             rekeyEpgSources = epgSourceStore::rekeyPlaylist,
                         )::change,
                 ),
-            versionName = "0.1.0",
             stores = SettingsStores(epgSources = epgSourceStore),
         )
 

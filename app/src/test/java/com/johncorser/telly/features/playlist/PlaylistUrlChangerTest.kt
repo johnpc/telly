@@ -7,7 +7,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.IOException
 
 class PlaylistUrlChangerTest {
     private val old = "http://p/old.m3u"
@@ -23,9 +22,18 @@ class PlaylistUrlChangerTest {
         http://s/1.ts
         """.trimIndent()
 
-    private fun changer(fetch: suspend (String) -> String = { body }): PlaylistUrlChanger =
+    private fun loaded(): PlaylistLoadResult {
+        val playlist = M3uParser.parse(body)
+        return PlaylistLoadResult.Loaded(
+            playlist,
+            FetchProbe(sourceUrl = new, status = 200),
+            M3uParseStats.of(body, playlist),
+        )
+    }
+
+    private fun changer(load: suspend (String) -> PlaylistLoadResult = { loaded() }): PlaylistUrlChanger =
         PlaylistUrlChanger(
-            fetchPlaylist = fetch,
+            loadPlaylist = load,
             repository = repository,
             rekeySettings = { o, n -> settingsRekeys += o to n },
             rekeyEpgSources = { o, n -> epgRekeys += o to n },
@@ -42,9 +50,9 @@ class PlaylistUrlChangerTest {
             val fetched = mutableListOf<String>()
 
             assertTrue(
-                changer(fetch = { url ->
+                changer(load = { url ->
                     fetched += url
-                    body
+                    loaded()
                 }).change(old, new),
             )
 
@@ -58,11 +66,16 @@ class PlaylistUrlChangerTest {
         }
 
     @Test
-    fun `a failed fetch keeps the old url and re-keys nothing`() =
+    fun `a failed load keeps the old url and re-keys nothing`() =
         runTest {
             seed()
+            val failed =
+                PlaylistLoadResult.Failed(
+                    PlaylistLoadFailure.HttpStatus(500),
+                    FetchProbe(sourceUrl = new, status = 500),
+                )
 
-            assertFalse(changer(fetch = { throw IOException("down") }).change(old, new))
+            assertFalse(changer(load = { failed }).change(old, new))
 
             assertEquals(old, repository.playlists.value.single().sourceUrl)
             assertTrue(settingsRekeys.isEmpty())
@@ -86,7 +99,7 @@ class PlaylistUrlChangerTest {
         runTest {
             seed()
             try {
-                changer(fetch = { throw CancellationException("cancelled") }).change(old, new)
+                changer(load = { throw CancellationException("cancelled") }).change(old, new)
                 fail("Expected the CancellationException to propagate")
             } catch (expected: CancellationException) {
                 assertEquals("cancelled", expected.message)

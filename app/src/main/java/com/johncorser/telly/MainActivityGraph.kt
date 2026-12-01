@@ -7,7 +7,7 @@ import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.core.sharedBlockSession
 import com.johncorser.telly.core.sharedRefreshGate
-import com.johncorser.telly.features.playlist.M3uFetcher
+import com.johncorser.telly.features.playlist.PlaylistLoader
 import com.johncorser.telly.features.playlist.PlaylistUrlChanger
 import com.johncorser.telly.features.recording.RecordingSettingsHook
 import com.johncorser.telly.features.recording.recordingCenter
@@ -25,7 +25,7 @@ import com.johncorser.telly.features.settings.SettingsStores
 // the file-length gate; all logic lives in the tested settings classes).
 
 /** Assembles the settings slice over the shared composition root. */
-internal fun MainActivity.settingsGraph(fetcher: M3uFetcher): SettingsGraph {
+internal fun MainActivity.settingsGraph(loader: PlaylistLoader): SettingsGraph {
     val settings = ServiceLocator.settingsRepository(this)
     val repository = ServiceLocator.playlistRepository(this)
     return SettingsGraph(
@@ -34,12 +34,12 @@ internal fun MainActivity.settingsGraph(fetcher: M3uFetcher): SettingsGraph {
         parental = ParentalControls(settings, relock = sharedBlockSession::relock),
         actions =
             SettingsActions(
-                updater = PlaylistUpdater(fetcher::fetch, repository, sharedRefreshGate),
+                updater = PlaylistUpdater(loader::load, repository, sharedRefreshGate, ServiceLocator.clock),
                 updateEpgNow = { ServiceLocator.epgRefresher(this).refreshAllNow().size },
                 backup = SettingsBackupManager(settings, repository, filesDir),
                 changePlaylistUrl =
                     PlaylistUrlChanger(
-                        fetchPlaylist = fetcher::fetch,
+                        loadPlaylist = loader::load,
                         repository = repository,
                         rekeySettings = { old, new -> PlaylistKeyMigration.apply(settings, old, new) },
                         rekeyEpgSources = ServiceLocator.epgSourceStore(this)::rekeyPlaylist,
@@ -47,7 +47,7 @@ internal fun MainActivity.settingsGraph(fetcher: M3uFetcher): SettingsGraph {
                 clearVodPositions = { ServiceLocator.database(this).vodPositionDao().clearAll() },
                 recordings = RecordingSettingsHook(ServiceLocator.recordingCenter(this)),
             ),
-        versionName = appVersionName(),
+        diagnostics = settingsDiagnostics(loader),
         stores =
             SettingsStores(
                 epgSources = ServiceLocator.epgSourceStore(this),
@@ -61,7 +61,3 @@ internal fun MainActivity.settingsGraph(fetcher: M3uFetcher): SettingsGraph {
             ),
     ).apply { reminders = ServiceLocator.remindersHub(this@settingsGraph).settingsFeed }
 }
-
-private fun MainActivity.appVersionName(): String =
-    runCatching { packageManager.getPackageInfo(packageName, 0).versionName }
-        .getOrNull() ?: "unknown"

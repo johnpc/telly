@@ -5,7 +5,10 @@ import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.features.epg.InMemoryEpgSourceStore
+import com.johncorser.telly.features.playlist.FetchProbe
 import com.johncorser.telly.features.playlist.InMemoryPlaylistRepository
+import com.johncorser.telly.features.playlist.PlaylistLoadFailure
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.settings.PlaylistUpdater
 import com.johncorser.telly.features.settings.RowIds
 import com.johncorser.telly.features.settings.SettingsActions
@@ -52,11 +55,10 @@ class ReminderSettingsActionsTest {
             parental = ParentalControls(settings),
             actions =
                 SettingsActions(
-                    updater = PlaylistUpdater(fetchPlaylist = { "" }, repository = playlists),
+                    updater = PlaylistUpdater(loadPlaylist = ::emptyLoad, repository = playlists),
                     updateEpgNow = { 0 },
                     backup = SettingsBackupManager(settings, playlists),
                 ),
-            versionName = "0.1.0",
             stores = SettingsStores(epgSources = InMemoryEpgSourceStore()),
         ).apply { reminders = feed }
 
@@ -116,4 +118,8 @@ class ReminderSettingsActionsTest {
             model.confirmDeleteReminder()
             assertNull(model.state.value.overlay)
         }
+
+    /** This pane never updates a playlist; the loader only has to exist. */
+    private fun emptyLoad(url: String): PlaylistLoadResult =
+        PlaylistLoadResult.Failed(PlaylistLoadFailure.EmptyBody, FetchProbe(sourceUrl = url, status = 200))
 }

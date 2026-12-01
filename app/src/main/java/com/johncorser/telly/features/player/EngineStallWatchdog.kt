@@ -14,6 +14,8 @@ class EngineSchedulers(
     val stallTicker: ((Long, () -> Unit) -> Unit)? = null,
     /** The engine's observation seam: playback health log (prod builds wire one). */
     val telemetry: PlaybackTelemetry? = null,
+    /** The session record behind "Stream info" (prod builds wire one). */
+    val stats: PlaybackStats? = null,
 ) {
     /** The engine's watchdog when the ticker seam is wired, else null; each sample also feeds [telemetry]. */
     fun watchdog(
@@ -31,9 +33,10 @@ class EngineSchedulers(
         fun forPlayer(
             player: ExoPlayer,
             telemetry: PlaybackTelemetry? = null,
+            stats: PlaybackStats? = null,
         ): EngineSchedulers {
             val post: (Long, () -> Unit) -> Unit = { d, t -> Handler(player.applicationLooper).postDelayed(t, d) }
-            return EngineSchedulers(schedule = post, stallTicker = post, telemetry = telemetry)
+            return EngineSchedulers(schedule = post, stallTicker = post, telemetry = telemetry, stats = stats)
         }
     }
 }

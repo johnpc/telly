@@ -62,6 +62,7 @@ object ServiceLocator {
                     ChannelOptionsMigration.MIGRATION_10_11,
                     CustomGroupsMigration.MIGRATION_11_12,
                     StateMigrations.MIGRATION_12_13,
+                    StateMigrations.MIGRATION_13_14,
                 )
                 .build()
                 .also { database = it }

@@ -376,7 +376,7 @@ class PlaybackViewModelTest : PlaybackVmHarness() {
             assertEquals(
                 listOf(
                     "Search", "Channels list", "Recordings", "Multiview",
-                    "Picture-in-picture", "1280 × 720", "Mono", "0 ms", "Off",
+                    "Picture-in-picture", "1280 × 720", "Mono", "0 ms", "Off", "Stream info",
                 ),
                 labels,
             )

@@ -59,7 +59,7 @@ class EpgRefresher(
                 .mapNotNull { playlist ->
                     val sources = listOfNotNull(playlist.epgUrl) + customSources(playlist.url)
                     if (sources.isEmpty() || !due(playlist)) return@mapNotNull null
-                    if (sources.count { refreshSource(it) } == 0) {
+                    if (sources.count { refreshSource(it, playlist.url) } == 0) {
                         playlistDao.markEpgFailed(playlist.id, clock())
                         return@mapNotNull null
                     }
@@ -70,8 +70,11 @@ class EpgRefresher(
         return updated
     }
 
-    private suspend fun refreshSource(url: String): Boolean =
-        runCatching { fetch.refresh(url) }
+    private suspend fun refreshSource(
+        url: String,
+        playlistUrl: String,
+    ): Boolean =
+        runCatching { fetch.refresh(url, playlistUrl) }
             .onSuccess { fetch.info("EPG source $url: $it programmes stored") }
             .onFailure {
                 if (it is CancellationException) throw it
@@ -95,7 +98,8 @@ class EpgRefresher(
  * through (shared with playlist imports, so the two never contend).
  */
 class EpgFetch(
-    val refresh: suspend (epgUrl: String) -> Int,
+    /** [playlistUrl] identifies the owning playlist (its User-Agent applies). */
+    val refresh: suspend (epgUrl: String, playlistUrl: String) -> Int,
     /** Failure log seam; ServiceLocator wires android.util.Log. */
     val warn: (message: String, cause: Throwable) -> Unit = { _, _ -> },
     val info: (message: String) -> Unit = {},

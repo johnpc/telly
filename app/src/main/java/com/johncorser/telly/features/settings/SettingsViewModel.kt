@@ -36,6 +36,7 @@ class SettingsViewModel(
     internal val blocked: BlockedChannels? = graph.stores.blocked
     internal val searchHistory = graph.stores.searchHistory
     internal val updater: PlaylistUpdater = graph.actions.updater
+    internal val diagnostics: SettingsDiagnostics = graph.diagnostics
     internal val changePlaylistUrl: suspend (oldUrl: String, newUrl: String) -> Boolean =
         graph.actions.changePlaylistUrl
     internal val updateEpgNow: suspend () -> Int = graph.actions.updateEpgNow
@@ -43,7 +44,9 @@ class SettingsViewModel(
     internal val reminders: ReminderSettingsFeed? = graph.reminders
     internal val clearVodPositions: suspend () -> Unit = graph.actions.clearVodPositions
     internal val recordings = graph.actions.recordings
-    internal val versionName: String = graph.versionName
+
+    /** The ONE app-version fact (About row + the diagnostics report header). */
+    internal val versionName: String = graph.diagnostics.environment.appVersionName
 
     /** Bumped after actions that change derived rows (recording storage). */
     internal val refresh = MutableStateFlow(0)

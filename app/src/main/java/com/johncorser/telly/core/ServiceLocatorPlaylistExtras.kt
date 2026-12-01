@@ -4,6 +4,7 @@ import android.content.Context
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.features.player.STREAM_USER_AGENT
 import com.johncorser.telly.features.playlist.GroupFilteredChannelDao
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.StreamUserAgentResolver
 import com.johncorser.telly.features.playlist.UserAgentPrecedence
 import com.johncorser.telly.features.playlist.db.ChannelDao
@@ -49,11 +50,12 @@ fun ServiceLocator.visibleChannelDao(context: Context): ChannelDao =
 /** Automatic playlist updates driven by the per-playlist update options. */
 fun ServiceLocator.playlistRefresher(
     context: Context,
-    fetchPlaylist: suspend (String) -> String,
+    loadPlaylist: suspend (String) -> PlaylistLoadResult,
 ): PlaylistRefresher =
     PlaylistRefresher(
         playlistDao = database(context).playlistDao(),
-        update = PlaylistUpdater(fetchPlaylist, playlistRepository(context), sharedRefreshGate)::update,
+        update =
+            PlaylistUpdater(loadPlaylist, playlistRepository(context), sharedRefreshGate, clock)::updateSucceeded,
         intervalHours = { settingsRepository(context).get(playlistUpdateIntervalSetting(it)) },
         updateOnStart = { settingsRepository(context).get(playlistUpdateOnStartSetting(it)) },
         clock = clock,

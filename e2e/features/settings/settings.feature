@@ -193,6 +193,56 @@ Feature: Settings
     And I activate "Update playlist"
     Then I see "Playlist updated"
 
+  # Typed failures (2026-12-01): a failed update names the server's answer
+  # and the pane keeps showing it afterwards.
+  Scenario: Update playlist names the HTTP status when the server rejects it
+    Given the playlist server rejects requests with HTTP 403
+    When I open the "Playlists" section
+    And I activate the playlist "10.0.2.2"
+    And I activate "Update playlist"
+    Then I see "Couldn't update playlist: HTTP 403"
+    And the "Last update" row eventually shows "HTTP 403"
+    And the playlist still has 31 channels
+
+  Scenario: Test playlist reports a healthy playlist without importing it
+    When I open the "Playlists" section
+    And I activate the playlist "10.0.2.2"
+    And I activate "Test playlist"
+    Then I see "Playlist OK"
+    And I see "HTTP 200"
+    And I see "Content-Type: audio/x-mpegurl"
+
+  Scenario: Test playlist names the failure the server returned
+    Given the playlist server rejects requests with HTTP 403
+    When I open the "Playlists" section
+    And I activate the playlist "10.0.2.2"
+    And I activate "Test playlist"
+    Then I see "Playlist failed"
+    And I see "HTTP 403"
+
+  # The report must be readable on screen: many TVs have no clipboard
+  # consumer and no share target at all.
+  Scenario: Copy diagnostics report shows the report on screen
+    When I open the "Playlists" section
+    And I activate the playlist "10.0.2.2"
+    And I activate "Copy diagnostics report"
+    Then I see "HTTP status: 200"
+    And I see "#EXTM3U present: yes"
+    And I see "Channels parsed: 31"
+    And I see "VOD entries parsed: 2"
+    And I see "Source URL: http://10.0.2.2:8090/playlist.m3u"
+    And I see "telly playlist diagnostics"
+
+  Scenario: Copy diagnostics report copies it and quotes the playback session
+    When I open the "Playlists" section
+    And I activate the playlist "10.0.2.2"
+    And I activate "Copy diagnostics report"
+    Then I see "Last playback session:"
+    And I see "Rebuffers:"
+    And I see "Copied to the clipboard and offered to share."
+    And the diagnostics report is on the clipboard
+    And the diagnostics report contains no credentials
+
   Scenario: Update all playlists reports success
     When I open the "Playlists" section
     And I activate "Update all playlists"
