@@ -47,4 +47,20 @@ class InMemoryPlaylistRepository : PlaylistRepository {
     override suspend fun delete(sourceUrl: String) {
         mutablePlaylists.update { current -> current.filterNot { it.sourceUrl == sourceUrl } }
     }
+
+    override suspend fun markLoadFailed(
+        sourceUrl: String,
+        failure: String,
+        atMs: Long,
+    ) {
+        mutablePlaylists.update { current ->
+            current.map { stored ->
+                if (stored.sourceUrl != sourceUrl) {
+                    stored
+                } else {
+                    stored.copy(stamps = stored.stamps.copy(lastFailure = failure, lastFailedAtMs = atMs))
+                }
+            }
+        }
+    }
 }

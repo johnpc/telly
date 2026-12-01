@@ -2,7 +2,12 @@ package com.johncorser.telly.features.settings
 
 import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.SettingsRepository
+import com.johncorser.telly.features.diagnostics.DiagnosticsEnvironment
 import com.johncorser.telly.features.epg.EpgSourceStore
+import com.johncorser.telly.features.player.PlaybackSessionSummary
+import com.johncorser.telly.features.playlist.FetchProbe
+import com.johncorser.telly.features.playlist.PlaylistLoadFailure
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
 import com.johncorser.telly.features.recording.RecordingSettingsHook
 import com.johncorser.telly.features.reminders.ReminderSettingsFeed
@@ -25,6 +30,26 @@ class SettingsActions(
     val recordings: RecordingSettingsHook? = null,
 )
 
+/**
+ * What the per-playlist Diagnostics rows need: who we are, a probe that
+ * fetches + parses WITHOUT importing, the last playback session, and the
+ * clock the report is stamped with.
+ */
+class SettingsDiagnostics(
+    val environment: DiagnosticsEnvironment =
+        DiagnosticsEnvironment(
+            appVersionName = "unknown",
+            appVersionCode = 0,
+            androidVersion = "unknown",
+            deviceModel = "unknown",
+        ),
+    val loadPlaylist: suspend (String) -> PlaylistLoadResult = { url ->
+        PlaylistLoadResult.Failed(PlaylistLoadFailure.InvalidUrl, FetchProbe(sourceUrl = url))
+    },
+    val playbackSession: () -> PlaybackSessionSummary? = { null },
+    val clock: () -> Long = { 0L },
+)
+
 /** The feature stores the settings tree reads/edits beyond the prefs map. */
 class SettingsStores(
     val epgSources: EpgSourceStore,
@@ -45,8 +70,9 @@ class SettingsGraph(
     val playlists: PlaylistRepository,
     val parental: ParentalControls,
     val actions: SettingsActions,
-    val versionName: String,
     val stores: SettingsStores,
+    /** Also carries the app version the About pane shows. */
+    val diagnostics: SettingsDiagnostics = SettingsDiagnostics(),
 ) {
     /** The reminders feed (Other -> Reminders); attached by the composition root. */
     var reminders: ReminderSettingsFeed? = null

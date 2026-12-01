@@ -35,6 +35,7 @@ internal fun SettingsScreenOverlay(
         is SettingsOverlay.PinSetup -> SettingsScreenPinDialog(model, "Change PIN", model::submitPin)
         is SettingsOverlay.PinVerify -> SettingsScreenPinDialog(model, "Enter PIN", model::submitVerifyPin)
         SettingsOverlay.ConfirmClearHistory -> SettingsScreenConfirmClearHistory(model)
+        is SettingsOverlay.Diagnostics -> SettingsScreenDiagnostics(model, overlay)
     }
 }
 

@@ -1,9 +1,8 @@
 package com.johncorser.telly.features.onboarding
 
-import com.johncorser.telly.features.playlist.M3uParser
 import com.johncorser.telly.features.playlist.M3uPlaylist
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +19,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 class AddPlaylistViewModel(
     internal val scope: CoroutineScope,
-    private val fetchPlaylist: suspend (String) -> String,
+    private val loadPlaylist: suspend (String) -> PlaylistLoadResult,
     internal val repository: PlaylistRepository,
 ) {
     internal val mutableState = MutableStateFlow(WizardUiState())
@@ -40,22 +39,22 @@ class AddPlaylistViewModel(
         if (state.value.step != WizardStep.URL_ENTRY) return
         val url = state.value.url.trim()
         if (url.toHttpUrlOrNull() == null) {
-            mutableState.update { it.copy(error = WizardError.INVALID_URL) }
+            mutableState.update { it.copy(error = WizardError.InvalidUrl) }
             return
         }
         mutableState.update { it.copy(step = WizardStep.PROCESSING, error = null) }
         loadJob = scope.launch { load(url) }
     }
 
+    /** The loader never throws (cancellation aside): every failure arrives typed. */
     private suspend fun load(url: String) {
-        runCatching { M3uParser.parse(fetchPlaylist(url)) }
-            .onSuccess { playlist -> showProcessed(url, playlist) }
-            .onFailure { failure ->
-                if (failure is CancellationException) throw failure
+        when (val result = loadPlaylist(url)) {
+            is PlaylistLoadResult.Loaded -> showProcessed(url, result.playlist)
+            is PlaylistLoadResult.Failed ->
                 mutableState.update {
-                    it.copy(step = WizardStep.URL_ENTRY, error = WizardError.LOAD_FAILED)
+                    it.copy(step = WizardStep.URL_ENTRY, error = WizardError.LoadFailed(result.failure))
                 }
-            }
+        }
     }
 
     private fun showProcessed(

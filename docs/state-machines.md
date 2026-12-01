@@ -59,6 +59,7 @@ catalog does not cite.
 | Background suspend | Running · Suspended(one-shot, consumed by the recover step) | `app/src/main/java/com/johncorser/telly/features/playback/PlaybackLifecycle.kt`, flag in `app/src/main/java/com/johncorser/telly/features/playback/TuneController.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/guide/GuideControllerTest.kt` |
 | Multiview | `MultiviewLayer` Panes · Menu · Picker(mode) + PIN card over any (a gated pane action is stashed for the verified PIN) | `app/src/main/java/com/johncorser/telly/features/multiview/MultiviewLayer.kt`, `app/src/main/java/com/johncorser/telly/features/multiview/MultiviewViewModel.kt`, `app/src/main/java/com/johncorser/telly/features/multiview/MultiviewTuneGate.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/multiview/MultiviewViewModelTest.kt` |
 | Playback health monitor | Rendering · VideoFrozen(since) per engine, plus logged state transitions — observation only, never drives playback | `app/src/main/java/com/johncorser/telly/features/player/PlaybackTelemetry.kt`, fed by `app/src/main/java/com/johncorser/telly/features/player/TelemetryAnalytics.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/PlaybackTelemetryTest.kt`, `app/src/test/java/com/johncorser/telly/features/player/TelemetryAnalyticsTest.kt` |
+| Playback session stats | empty · Session(stream, formats, first frame, rebuffers, dropped frames, last error) — observation only, never drives playback | `app/src/main/java/com/johncorser/telly/features/player/PlaybackStats.kt`, fed by `app/src/main/java/com/johncorser/telly/features/player/StatsAnalytics.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/PlaybackStatsTest.kt` |
 | VOD playback | `VodStage` Loading · ResumePrompt · Playing | `app/src/main/java/com/johncorser/telly/features/vod/VodStage.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/vod/VodPlaybackViewModelTest.kt` |
 
 ## Guide, panel, search, navigation
@@ -85,6 +86,8 @@ catalog does not cite.
 | --- | --- | --- | --- | --- |
 | Settings sheet | `SettingsPane` stack + `SettingsOverlay` (Picker · TextEdit(playlistUrl captured at open) · confirms · PinSetup(armsParental) · PinVerify(target)) | `app/src/main/java/com/johncorser/telly/features/settings/SettingsUiState.kt` | guarded | `app/src/test/java/com/johncorser/telly/features/settings/SettingsViewModelTest.kt` |
 | Parental PIN gates | Off · On(pin) — the master toggle turns on ONLY when its PIN commits; `PinTarget` SETTINGS · PLAYLISTS · BLOCKED_CHANNELS names what a verified PIN opens | `app/src/main/java/com/johncorser/telly/features/settings/SettingsUiState.kt` (`PinTarget`), commits in `app/src/main/java/com/johncorser/telly/features/settings/SettingsViewModelOverlays.kt`, `app/src/main/java/com/johncorser/telly/core/settings/ParentalControls.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/settings/SettingsViewModelTest.kt`, `app/src/test/java/com/johncorser/telly/core/settings/ParentalControlsTest.kt` |
+| Playlist load outcome | `PlaylistLoadResult` Loaded(playlist, probe, parse) · Failed(typed `PlaylistLoadFailure`, probe, parse?) — one classifier for the wizard, Update playlist, the background refresher and Test playlist | `app/src/main/java/com/johncorser/telly/features/playlist/PlaylistLoader.kt` (failure mapping in `app/src/main/java/com/johncorser/telly/features/playlist/FetchFailures.kt`) | explicit | `app/src/test/java/com/johncorser/telly/features/playlist/PlaylistLoaderTest.kt`, `app/src/test/java/com/johncorser/telly/features/playlist/M3uFetcherTest.kt` |
+| Playlist health | `PlaylistHealth` NeverUpdated · Updated(at) · Failed(message, at, lastSuccess) — read off the PERSISTED stamps (v14 `lastFailure`/`lastFailedAtMs`), the ONE place those `0 = never` sentinels are interpreted | `app/src/main/java/com/johncorser/telly/features/playlist/PlaylistHealth.kt`, written by `app/src/main/java/com/johncorser/telly/features/settings/PlaylistUpdater.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/playlist/PlaylistHealthTest.kt`, `app/src/test/java/com/johncorser/telly/features/settings/PlaylistUpdaterTest.kt` |
 | Manual refresh | `RefreshStatus` idle · busy(row) · message | `app/src/main/java/com/johncorser/telly/features/settings/SettingsViewModelRefresh.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/settings/SettingsViewModelRefreshTest.kt` |
 | Background refresh gate | Idle · Running(name) · TimedOut(abandoned) — EPG refreshes and playlist imports run one at a time, each bounded | `app/src/main/java/com/johncorser/telly/core/refresh/RefreshGate.kt` (one shared instance in `app/src/main/java/com/johncorser/telly/core/ServiceLocatorRefresh.kt`) | explicit | `app/src/test/java/com/johncorser/telly/core/refresh/RefreshGateTest.kt` |
 | EPG freshness | `EpgFreshness` NeverFetched · Fresh(at) · Failed(failedAt, lastSuccess) — read off two PERSISTED stamps (v13 `epgFailedAtMs`), backoff 5 min survives restarts; "Update EPG on playlists change" reacts only to EPG-relevant playlist changes (`app/src/main/java/com/johncorser/telly/features/epg/EpgTriggers.kt`), never to the refresher's own stamp writes | `app/src/main/java/com/johncorser/telly/features/epg/EpgFreshness.kt`, applied by `app/src/main/java/com/johncorser/telly/features/epg/EpgRefresher.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/epg/EpgFreshnessTest.kt`, `app/src/test/java/com/johncorser/telly/features/epg/EpgRefresherTest.kt`, `app/src/test/java/com/johncorser/telly/features/epg/EpgTriggersTest.kt`, e2e `@epg-data` |
@@ -148,6 +151,30 @@ catalog does not cite.
   changes.
 - **Markers + gate**: `@StateMachine("…")` on every explicit owner,
   cross-checked against this file; heuristic detection of new one-shots.
+
+## What the 2026-12-01 pass changed
+
+- **"Error with the M3U" names itself.** A failed load is a typed
+  `PlaylistLoadFailure` (InvalidUrl · Unreachable · Tls · CleartextBlocked ·
+  HttpStatus(code) · TimedOut(elapsed, bytes) · EmptyBody · NotAPlaylist ·
+  NoChannels) carried from the fetcher through `PlaylistLoader` to the
+  wizard's URL step ("Couldn't load playlist: HTTP 403") and the settings
+  toast ("Couldn't update playlist: …"). `PlaylistUpdater` returns
+  `PlaylistUpdateResult`, never a boolean.
+- **A failure is persisted** (Room v14 `lastFailure` + `lastFailedAtMs`), so
+  the per-playlist pane's "Last update" row still shows why hours later
+  (`PlaylistHealth`).
+- **A 2xx that is not a playlist is a failure**, not an empty import: a
+  login page or a 0-channel body can no longer replace a working playlist.
+- **Playlist timeouts are per connect/read**, not per call: a long Xtream
+  download is no longer truncated at a fixed whole-download bound.
+- **The EPG download sends the playlist's User-Agent** (it sent OkHttp's
+  default): a provider that gates the playlist on a UA gates the guide on it
+  too, so the `EpgFetch` seam now carries the owning playlist's URL.
+- **Playback has a session record** (`PlaybackStats`): time-to-first-frame,
+  rebuffers, dropped frames, formats and the last `PlaybackException` code,
+  shown by the quick-bar's "Stream info" overlay and quoted by the
+  diagnostics report.
 
 ## Known gaps (listed, not hidden)
 

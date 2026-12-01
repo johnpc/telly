@@ -2,7 +2,6 @@ package com.johncorser.telly.features.playlist
 
 import androidx.room.withTransaction
 import com.johncorser.telly.core.db.TellyDatabase
-import com.johncorser.telly.features.playlist.db.ChannelEntity
 import com.johncorser.telly.features.playlist.db.PlaylistEntity
 import com.johncorser.telly.features.vod.VodClassifier
 import com.johncorser.telly.features.vod.VodImporter
@@ -19,6 +18,7 @@ class RoomPlaylistRepository(
     private val clock: () -> Long,
 ) : PlaylistRepository {
     private val playlistDao = database.playlistDao()
+    private val healthDao = database.playlistHealthDao
     private val channelDao = database.channelDao()
     private val vodItemDao = database.vodItemDao()
 
@@ -45,6 +45,9 @@ class RoomPlaylistRepository(
                         epgUrl = playlist.epgUrl,
                         lastUpdatedMs = clock(),
                         epgLastUpdatedMs = existing?.epgLastUpdatedMs ?: 0,
+                        epgFailedAtMs = existing?.epgFailedAtMs ?: 0,
+                        lastFailure = existing?.lastFailure,
+                        lastFailedAtMs = existing?.lastFailedAtMs ?: 0,
                     ),
                 )
             channelDao.deleteForPlaylist(playlistId)
@@ -79,32 +82,19 @@ class RoomPlaylistRepository(
         }
     }
 
+    override suspend fun markLoadFailed(
+        sourceUrl: String,
+        failure: String,
+        atMs: Long,
+    ) {
+        healthDao.markLoadFailed(sourceUrl, failure, atMs)
+    }
+
     private suspend fun toStored(row: PlaylistEntity): StoredPlaylist =
         StoredPlaylist(
             sourceUrl = row.url,
             name = row.name,
-            playlist =
-                M3uPlaylist(
-                    epgUrl = row.epgUrl,
-                    channels = channelDao.forPlaylist(row.id).map { toM3uChannel(it) },
-                ),
+            stamps = row.stamps(),
+            playlist = M3uPlaylist(epgUrl = row.epgUrl, channels = channelDao.forPlaylist(row.id).map(::toM3uChannel)),
         )
-
-    private fun toM3uChannel(row: ChannelEntity): M3uChannel =
-        M3uChannel(
-            title = row.source.name,
-            streamUrl = row.source.streamUrl,
-            tvgId = row.source.tvgId,
-            tvgName = null,
-            tvgLogo = row.source.logoUrl,
-            groupTitle = row.source.groupTitle,
-        )
-
-    /** A human-readable default playlist name: the URL's last path segment. */
-    private fun nameFor(sourceUrl: String): String =
-        sourceUrl
-            .substringBefore('?')
-            .trimEnd('/')
-            .substringAfterLast('/')
-            .ifBlank { sourceUrl }
 }

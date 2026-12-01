@@ -4,6 +4,7 @@ import com.johncorser.telly.core.settings.Setting
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.core.settings.boolSetting
+import com.johncorser.telly.features.playlist.PlaylistStamps
 
 /** Per-playlist enable flag, keyed by the playlist URL. */
 fun playlistEnabledSetting(url: String): Setting<Boolean> = boolSetting("playlist_enabled:$url", true)
@@ -24,6 +25,8 @@ data class PlaylistItem(
     val epgUrl: String? = null,
     /** Distinct group titles in playlist order (Manage groups pane). */
     val groups: List<String> = emptyList(),
+    /** Update/failure/EPG stamps behind the status row and the report. */
+    val stamps: PlaylistStamps = PlaylistStamps(),
 )
 
 /** Playlists pane rows (catalogue 19): playlist list + list-level actions. */
@@ -94,5 +97,15 @@ fun playlistDetailRows(
             checked = s.get(playlistUpdateOnStartSetting(item.url)),
         ),
         SettingsRow.Action(id = RowIds.PLAYLIST_UPDATE_NOW, title = "Update playlist"),
+        SettingsRow.Value(
+            id = DiagnosticsRowIds.PLAYLIST_STATUS,
+            title = "Last update",
+            summary = PlaylistStatusText.playlist(item.stamps),
+        ),
+        // telly addition (no reference row): the user-reported "error with
+        // the M3U" is unanswerable without the server's own words.
+        SettingsRow.Header("Diagnostics"),
+        SettingsRow.Action(id = DiagnosticsRowIds.PLAYLIST_TEST, title = "Test playlist"),
+        SettingsRow.Action(id = DiagnosticsRowIds.PLAYLIST_DIAGNOSTICS, title = "Copy diagnostics report"),
         SettingsRow.Action(id = RowIds.PLAYLIST_DELETE, title = "Delete playlist"),
     )

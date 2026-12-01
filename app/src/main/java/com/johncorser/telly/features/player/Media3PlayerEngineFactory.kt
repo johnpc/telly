@@ -70,6 +70,9 @@ internal fun buildMedia3PlayerEngine(
     val telemetry = engineTelemetry()
     player.addAnalyticsListener(TelemetryAnalytics(telemetry, player))
     player.addAnalyticsListener(TelemetryCodecAnalytics(telemetry))
+    // Every real engine feeds the shared session log the diagnostics report reads.
+    val stats = PlaybackStats(SystemClock::elapsedRealtime, PlaybackSessionLog.shared::record)
+    player.addAnalyticsListener(StatsAnalytics(stats))
     return Media3PlayerEngine(
         player = player,
         userAgent = userAgent,
@@ -77,7 +80,7 @@ internal fun buildMedia3PlayerEngine(
         decoders = decoders,
         // Real devices get the stall watchdog: it samples on the player's
         // thread and auto-recovers silently wedged streams.
-        schedulers = EngineSchedulers.forPlayer(player, telemetry),
+        schedulers = EngineSchedulers.forPlayer(player, telemetry, stats),
     )
 }
 

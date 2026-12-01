@@ -6,6 +6,7 @@ import com.johncorser.telly.features.mylist.MyListMenu
 import com.johncorser.telly.features.mylist.panelMyListHost
 import com.johncorser.telly.features.pip.PipEnterAction
 import com.johncorser.telly.features.playback.tracks.TrackPickerController
+import com.johncorser.telly.features.player.PlaybackSessionSummary
 import com.johncorser.telly.features.player.PlayerState
 import com.johncorser.telly.features.playlist.db.ChannelEntity
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +87,9 @@ class PlaybackViewModel(
     private val video = env.engine.video
 
     val current: StateFlow<ChannelEntity?> = tuner.current
+
+    /** The engine's live session facts behind the "Stream info" overlay. */
+    val streamInfo: StateFlow<PlaybackSessionSummary> = env.engine.stats
     val overlay: StateFlow<PlaybackOverlay> = overlays.overlay
     val playerState: StateFlow<PlayerState> = env.engine.state
 
@@ -127,8 +131,7 @@ class PlaybackViewModel(
      * keeps playing, so a STOP there must not kill the stream; closing the
      * window flips PIP off before its stop lands, which then passes normally.
      */
-    val lifecycle =
-        PlaybackLifecycle(tuner, recover = exitToGuide, shouldStop = env.hooks.pip::allowsBackgroundStop)
+    val lifecycle = PlaybackLifecycle(tuner, recover = exitToGuide, shouldStop = env.hooks.pip::allowsBackgroundStop)
 
     private val playerKeymap = env.hooks.playerKeymap
 

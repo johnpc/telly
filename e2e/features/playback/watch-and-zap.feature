@@ -55,6 +55,24 @@ Feature: Watch live TV and zap between channels
     Then the channel list panel opens over the dimmed video
     And the focused channel row is number 1 "News One"
 
+  # Stream info (2026-12-01, telly addition — the reference has no playback
+  # diagnostics surface): the quick-bar's last slot opens the tuned stream's
+  # facts over the video, with the URL redacted.
+  Scenario: The quick-bar's Stream info slot shows the tuned stream's facts
+    When I press ok on the quick-bar "Stream info" slot
+    Then I see "Channel: News One"
+    And I see "Resolution: 1280x720"
+    And I see "Time to first frame:"
+    And I see "Rebuffers:"
+    And I see "Dropped frames:"
+    And I see "Last error: none"
+
+  Scenario: BACK closes the Stream info overlay
+    When I press ok on the quick-bar "Stream info" slot
+    Then I see "Stream info"
+    When I press back
+    Then no chrome is visible over the video
+
   Scenario: Long-press OK opens the quick-bar with live stream slots
     When I long-press ok
     Then I see the quick-bar slots "Search", "Channels list", "Recordings", "Multiview" and "Picture-in-picture"

@@ -1,6 +1,7 @@
 package com.johncorser.telly.features.epg
 
 import com.johncorser.telly.core.state.StateMachine
+import com.johncorser.telly.features.playlist.PlaylistStamps
 import com.johncorser.telly.features.playlist.db.PlaylistEntity
 
 /**
@@ -32,11 +33,13 @@ sealed interface EpgFreshness {
         /** A playlist whose every source failed waits this long before the due loop retries it. */
         const val RETRY_BACKOFF_MS: Long = 5L * 60L * 1000L
 
-        fun of(playlist: PlaylistEntity): EpgFreshness =
+        fun of(playlist: PlaylistEntity): EpgFreshness = of(playlist.stamps())
+
+        /** The same classification off the row's stamps alone (the settings text). */
+        fun of(stamps: PlaylistStamps): EpgFreshness =
             when {
-                playlist.epgFailedAtMs > playlist.epgLastUpdatedMs ->
-                    Failed(playlist.epgFailedAtMs, playlist.epgLastUpdatedMs)
-                playlist.epgLastUpdatedMs > 0 -> Fresh(playlist.epgLastUpdatedMs)
+                stamps.epgFailedAtMs > stamps.epgLastUpdatedMs -> Failed(stamps.epgFailedAtMs, stamps.epgLastUpdatedMs)
+                stamps.epgLastUpdatedMs > 0 -> Fresh(stamps.epgLastUpdatedMs)
                 else -> NeverFetched
             }
 

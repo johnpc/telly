@@ -37,6 +37,10 @@ class Media3PlayerEngine(
         schedulers.watchdog(player, { mutableState.value }, { mutableState.value = reconnector.onStall() })
     private val telemetry = schedulers.telemetry
 
+    /** Collected by [StatsAnalytics] when the schedulers carry a recorder. */
+    override val stats: StateFlow<PlaybackSessionSummary> =
+        schedulers.stats?.session ?: PlaybackSessionSummary.NONE
+
     override val state: StateFlow<PlayerState> = mutableState.asStateFlow()
     override val video: StateFlow<VideoDetails?> = videoFeed.video
     override val paused: StateFlow<Boolean> = mutablePaused.asStateFlow()

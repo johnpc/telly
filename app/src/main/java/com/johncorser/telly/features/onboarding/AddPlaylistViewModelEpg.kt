@@ -27,7 +27,7 @@ fun AddPlaylistViewModel.finishEpg() {
     val playlist = parsed ?: return
     val epgUrl = state.value.epgUrl.trim()
     if (epgUrl.isNotEmpty() && epgUrl.toHttpUrlOrNull() == null) {
-        mutableState.update { it.copy(error = WizardError.INVALID_URL) }
+        mutableState.update { it.copy(error = WizardError.InvalidUrl) }
         return
     }
     mutableState.update { it.copy(step = WizardStep.SAVING) }

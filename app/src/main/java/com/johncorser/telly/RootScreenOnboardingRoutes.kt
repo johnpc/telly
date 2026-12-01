@@ -12,6 +12,7 @@ import com.johncorser.telly.core.navigation.Route
 import com.johncorser.telly.features.onboarding.OnboardingRestore
 import com.johncorser.telly.features.onboarding.WelcomeScreen
 import com.johncorser.telly.features.onboarding.WizardScreen
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
 
 /** The pre-guide routes: boot skeleton, welcome screen, add-playlist wizard. */
@@ -20,7 +21,7 @@ internal fun RootScreenOnboardingRoutes(
     target: Route,
     navigator: Navigator,
     repository: PlaylistRepository,
-    fetchPlaylist: suspend (String) -> String,
+    loadPlaylist: suspend (String) -> PlaylistLoadResult,
     restore: OnboardingRestore? = null,
 ) {
     when (target) {
@@ -33,7 +34,7 @@ internal fun RootScreenOnboardingRoutes(
         Route.AddPlaylistWizard ->
             WizardScreen(
                 repository = repository,
-                fetchPlaylist = fetchPlaylist,
+                loadPlaylist = loadPlaylist,
                 onExit = { navigator.pop() },
                 onComplete = { navigator.replaceAll(Route.Playback) },
             )

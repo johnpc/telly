@@ -10,6 +10,19 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * (a reminder can never fire twice across a crash).
  */
 object StateMigrations {
+    /**
+     * v14 (2026-12-01, playlist diagnostics): the newest failed re-load of a
+     * playlist (typed one-line reason + stamp) so Settings can show why
+     * "Update playlist" failed instead of a bare "failed".
+     */
+    val MIGRATION_13_14 =
+        object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE playlists ADD COLUMN lastFailure TEXT")
+                db.execSQL("ALTER TABLE playlists ADD COLUMN lastFailedAtMs INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
     val MIGRATION_12_13 =
         object : Migration(12, 13) {
             override fun migrate(db: SupportSQLiteDatabase) {

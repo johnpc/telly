@@ -21,6 +21,7 @@ import com.johncorser.telly.features.onboarding.StartRoute
 import com.johncorser.telly.features.pip.PipActivityBridge
 import com.johncorser.telly.features.pip.PipState
 import com.johncorser.telly.features.playlist.M3uFetcher
+import com.johncorser.telly.features.playlist.PlaylistLoader
 import com.johncorser.telly.features.recording.recordingDeps
 import com.johncorser.telly.features.reminders.remindersHub
 import kotlinx.coroutines.launch
@@ -28,8 +29,8 @@ import kotlinx.coroutines.launch
 /** Single-activity entry point; all UI is Compose for TV. */
 class MainActivity : ComponentActivity() {
     private val navigator = Navigator(start = Route.Boot)
-    private val fetcher by lazy {
-        M3uFetcher(userAgentFor = ServiceLocator.playlistFetchUserAgentFor(this))
+    private val loader by lazy {
+        PlaylistLoader(M3uFetcher(userAgentFor = ServiceLocator.playlistFetchUserAgentFor(this)))
     }
     private val startRoute =
         StartRoute(
@@ -76,24 +77,24 @@ class MainActivity : ComponentActivity() {
         val hooks = playbackHooks(afr)
         restoreStartRoute()
         keepEpgFresh()
-        keepPlaylistsFresh(fetcher)
+        keepPlaylistsFresh(loader)
         keepConfigBackedUp()
         val playbackDeps = ServiceLocator.playbackDeps(this, hooks)
         setContent {
             RootScreen(
                 navigator = navigator,
                 repository = repository,
-                fetchPlaylist = fetcher::fetch,
+                loadPlaylist = loader::load,
                 playbackDeps = playbackDeps,
                 guideDeps = ServiceLocator.guideDeps(this, playbackDeps, startRoute::guideTunesPreview),
-                settingsGraph = settingsGraph(fetcher),
+                settingsGraph = settingsGraph(loader),
                 searchDeps = ServiceLocator.searchDeps(this, voice = voice.voice),
                 multiviewDeps = ServiceLocator.multiviewDeps(this),
                 vodDeps = ServiceLocator.vodDeps(this),
                 onEnterPip = pip::enter,
                 reminders = ServiceLocator.remindersHub(this),
                 recordingDeps = ServiceLocator.recordingDeps(this),
-                onboardingRestore = onboardingRestore(fetcher),
+                onboardingRestore = onboardingRestore(loader),
             )
         }
     }

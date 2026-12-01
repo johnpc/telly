@@ -8,7 +8,11 @@ data class QuickBarItem(
     val label: String,
 )
 
-/** The nine quick-bar slots, left to right (round3-ref 07 uidump). */
+/**
+ * The quick-bar slots, left to right (round3-ref 07 uidump). [STREAM_INFO]
+ * is a telly addition at the end: the reference has no playback-diagnostics
+ * surface, and "the stream is broken" is unanswerable without one.
+ */
 enum class QuickBarAction(
     val feature: String,
 ) {
@@ -21,6 +25,7 @@ enum class QuickBarAction(
     AUDIO("Audio track"),
     LATENCY("Latency"),
     SUBTITLES("Subtitles"),
+    STREAM_INFO("Stream info"),
 }
 
 /** Quick-bar OK: every slot is live — navigation or a track picker (ux-spec §3.14). */
@@ -31,6 +36,10 @@ fun PlaybackViewModel.onQuickBarItem(action: QuickBarAction) {
         QuickBarAction.MULTIVIEW -> openMultiview()
         QuickBarAction.PICTURE_IN_PICTURE -> enterPip()
         QuickBarAction.RECORDINGS -> openRecordings()
+        // Sticky dialog over bare playback, like the track pickers: BACK closes
+        // it outright instead of restoring the quick-bar (whose auto-hide timer
+        // a PopTo cannot re-arm, leaving chrome up for good).
+        QuickBarAction.STREAM_INFO -> menu.show(PlaybackOverlay.StreamInfo())
         else -> trackPickers.open(action)
     }
 }

@@ -106,6 +106,17 @@ sealed interface SettingsOverlay {
 
     /** GuidedStep confirm for Other -> Search -> Clear search history. */
     data object ConfirmClearHistory : SettingsOverlay
+
+    /**
+     * "Test playlist" result / "Copy diagnostics report" text, rendered as
+     * focusable rows so the whole report is readable with the D-pad on a TV
+     * with no clipboard consumer. [shareText] is what was copied/shared.
+     */
+    data class Diagnostics(
+        val title: String,
+        val lines: List<String>,
+        val shareText: String? = null,
+    ) : SettingsOverlay
 }
 
 /** What a verified PIN unlocks (the "Require PIN for …" toggles + the blocked list). */

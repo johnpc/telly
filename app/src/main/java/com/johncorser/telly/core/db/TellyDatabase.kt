@@ -19,6 +19,7 @@ import com.johncorser.telly.features.playlist.db.ChannelDao
 import com.johncorser.telly.features.playlist.db.ChannelEntity
 import com.johncorser.telly.features.playlist.db.PlaylistDao
 import com.johncorser.telly.features.playlist.db.PlaylistEntity
+import com.johncorser.telly.features.playlist.db.PlaylistHealthDao
 import com.johncorser.telly.features.recording.db.RecordingDao
 import com.johncorser.telly.features.recording.db.RecordingEntity
 import com.johncorser.telly.features.reminders.db.ReminderDao
@@ -37,11 +38,14 @@ import com.johncorser.telly.features.vod.db.VodPositionEntity
         MyListEntity::class, VodItemEntity::class, VodPositionEntity::class,
         RecordingEntity::class, CustomGroupEntity::class, CustomGroupMemberEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 abstract class TellyDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
+
+    /** v14: the playlist's last-failure stamp (migration in StateMigrations). */
+    abstract val playlistHealthDao: PlaylistHealthDao
 
     abstract fun channelDao(): ChannelDao
 

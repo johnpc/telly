@@ -53,6 +53,20 @@ class EpgRepositoryTest {
         }
 
     @Test
+    fun `refresh sends the playlist's user-agent, and none when unresolved`() =
+        runTest {
+            server.enqueue(MockResponse().setBody(fixtureXml))
+            server.enqueue(MockResponse().setBody(fixtureXml))
+            val url = epgUrl()
+
+            repository.refresh(url, userAgent = "telly-agent")
+            repository.refresh(url)
+
+            assertEquals("telly-agent", server.takeRequest().getHeader("User-Agent"))
+            assertTrue(server.takeRequest().getHeader("User-Agent").orEmpty().startsWith("okhttp"))
+        }
+
+    @Test
     fun `refresh inflates a gzipped epg body`() =
         runTest {
             // application/gzip is NOT auto-inflated by OkHttp (no Content-Encoding),

@@ -1,5 +1,6 @@
 package com.johncorser.telly.features.settings
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -21,6 +22,8 @@ fun SettingsScreenHost(
     graph: SettingsGraph,
     onAddPlaylist: () -> Unit,
     onClose: () -> Unit,
+    /** Clipboard + ACTION_SEND of the diagnostics report (platform glue). */
+    onShareDiagnostics: (Context, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -48,6 +51,7 @@ fun SettingsScreenHost(
                             exportLauncher.launch(SettingsBackupManager.BACKUP_FILE_NAME)
                         },
                         onImportBackup = {},
+                        onShareDiagnostics = { report -> onShareDiagnostics(context, report) },
                     ),
             )
         }

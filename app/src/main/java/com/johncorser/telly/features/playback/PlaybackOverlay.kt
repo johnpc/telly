@@ -86,6 +86,15 @@ sealed interface PlaybackOverlay {
         override val back: PlaybackOverlay = None,
     ) : Pushed
 
+    /**
+     * "Stream info": the tuned stream's format + health facts (telly
+     * addition). Sticky, and BACK returns to bare playback like the
+     * quick-bar's track pickers do.
+     */
+    data class StreamInfo(
+        override val back: PlaybackOverlay = None,
+    ) : Pushed
+
     /** A pushed group/bulk tool screen (Create group, Assign EPG, …). */
     data class GroupTool(
         val session: GroupToolSession,

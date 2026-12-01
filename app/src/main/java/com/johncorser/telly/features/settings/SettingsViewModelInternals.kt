@@ -37,6 +37,7 @@ internal fun SettingsViewModel.playlistItemsFlow(): StateFlow<List<PlaylistItem>
                     channelCount = it.playlist.channels.size,
                     epgUrl = it.playlist.epgUrl,
                     groups = it.playlist.channels.mapNotNull { channel -> channel.groupTitle }.distinct(),
+                    stamps = it.stamps,
                 )
             }
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())

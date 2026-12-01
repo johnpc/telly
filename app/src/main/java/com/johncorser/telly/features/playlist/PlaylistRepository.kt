@@ -7,6 +7,8 @@ data class StoredPlaylist(
     val sourceUrl: String,
     val playlist: M3uPlaylist,
     val name: String? = null,
+    /** Last-update / last-failure / EPG stamps (settings + diagnostics read them). */
+    val stamps: PlaylistStamps = PlaylistStamps(),
 )
 
 /**
@@ -45,4 +47,14 @@ interface PlaylistRepository {
 
     /** Deletes the playlist stored under [sourceUrl] and its channels. */
     suspend fun delete(sourceUrl: String)
+
+    /**
+     * Records that re-loading [sourceUrl] failed with [failure] at [atMs]; the
+     * stored copy stays. A no-op for a URL that is not stored (wizard loads).
+     */
+    suspend fun markLoadFailed(
+        sourceUrl: String,
+        failure: String,
+        atMs: Long,
+    )
 }

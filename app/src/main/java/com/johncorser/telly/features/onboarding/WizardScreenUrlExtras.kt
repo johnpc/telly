@@ -55,16 +55,16 @@ internal fun WizardScreenClipboardRow(onUrlChange: (String) -> Unit) {
     )
 }
 
-/** Inline validation/load error rendered under the URL row. */
+/** Inline validation/load error rendered under the URL row: the typed reason, one line. */
 @Composable
 internal fun WizardScreenUrlError(error: WizardError) {
     val message =
         when (error) {
-            WizardError.INVALID_URL -> R.string.wizard_error_invalid_url
-            WizardError.LOAD_FAILED -> R.string.wizard_error_load_failed
+            WizardError.InvalidUrl -> stringResource(R.string.wizard_error_invalid_url)
+            is WizardError.LoadFailed -> stringResource(R.string.wizard_error_load_failed, error.failure.message())
         }
     Text(
-        text = stringResource(message),
+        text = message,
         color = Color(TELLY_ERROR_TEXT),
         fontSize = 14.sp,
         modifier =

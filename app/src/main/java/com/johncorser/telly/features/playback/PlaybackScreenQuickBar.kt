@@ -88,4 +88,5 @@ private fun quickBarIcon(action: QuickBarAction): Int =
         QuickBarAction.AUDIO -> R.drawable.ic_qb_audio
         QuickBarAction.LATENCY -> R.drawable.ic_qb_latency
         QuickBarAction.SUBTITLES -> R.drawable.ic_qb_cc
+        QuickBarAction.STREAM_INFO -> R.drawable.ic_qb_stream_info
     }

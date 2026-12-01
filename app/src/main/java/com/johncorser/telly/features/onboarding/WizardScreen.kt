@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.johncorser.telly.core.design.TELLY_ONBOARDING_BACKGROUND
 import com.johncorser.telly.core.ui.ScreenCrossfade
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.playlist.PlaylistRepository
 
 /**
@@ -24,12 +25,12 @@ import com.johncorser.telly.features.playlist.PlaylistRepository
 @Composable
 fun WizardScreen(
     repository: PlaylistRepository,
-    fetchPlaylist: suspend (String) -> String,
+    loadPlaylist: suspend (String) -> PlaylistLoadResult,
     onExit: () -> Unit,
     onComplete: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val viewModel = remember { AddPlaylistViewModel(scope, fetchPlaylist, repository) }
+    val viewModel = remember { AddPlaylistViewModel(scope, loadPlaylist, repository) }
     val state by viewModel.state.collectAsState()
     BackHandler { if (!viewModel.back()) onExit() }
     LaunchedEffect(state.step) {

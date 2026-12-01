@@ -5,9 +5,13 @@ import com.johncorser.telly.core.settings.ParentalControls
 import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.core.settings.TellySettings
 import com.johncorser.telly.features.epg.InMemoryEpgSourceStore
+import com.johncorser.telly.features.playlist.FetchProbe
 import com.johncorser.telly.features.playlist.InMemoryPlaylistRepository
 import com.johncorser.telly.features.playlist.M3uChannel
+import com.johncorser.telly.features.playlist.M3uParseStats
+import com.johncorser.telly.features.playlist.M3uParser
 import com.johncorser.telly.features.playlist.M3uPlaylist
+import com.johncorser.telly.features.playlist.PlaylistLoadResult
 import com.johncorser.telly.features.search.SearchHistory
 import com.johncorser.telly.testutil.FakeChannelDao
 import com.johncorser.telly.testutil.testChannel
@@ -60,17 +64,26 @@ class SettingsViewModelTest {
                 SettingsActions(
                     updater =
                         PlaylistUpdater(
-                            fetchPlaylist = {
-                                fetched += it
-                                body
+                            loadPlaylist = { url ->
+                                fetched += url
+                                loadedBody(url)
                             },
                             repository = playlists,
                         ),
                     updateEpgNow = { ++epgUpdates },
                     backup = SettingsBackupManager(settings, playlists),
                 ),
-            versionName = "0.1.0",
         )
+
+    /** What PlaylistLoader returns for [body] (the updater's happy path). */
+    private fun loadedBody(url: String): PlaylistLoadResult {
+        val playlist = M3uParser.parse(body)
+        return PlaylistLoadResult.Loaded(
+            playlist = playlist,
+            probe = FetchProbe(sourceUrl = url, status = 200),
+            parse = M3uParseStats.of(body, playlist),
+        )
+    }
 
     private fun TestScope.model(): SettingsViewModel =
         graph().viewModel(
@@ -658,7 +671,7 @@ class SettingsViewModelTest {
             val graph = graph()
             val model = graph.viewModel(CoroutineScope(UnconfinedTestDispatcher(testScheduler)), SettingsCallbacks())
             assertNull(model.state.value.activePane)
-            assertEquals("0.1.0", graph.versionName)
+            assertEquals("unknown", graph.diagnostics.environment.appVersionName)
         }
 
     @Test

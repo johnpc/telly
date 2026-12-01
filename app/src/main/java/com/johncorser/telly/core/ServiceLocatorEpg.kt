@@ -27,7 +27,10 @@ fun ServiceLocator.epgRefresher(context: Context): EpgRefresher {
         clock = clock,
         fetch =
             EpgFetch(
-                refresh = repository::refresh,
+                // The guide download sends the playlist's own User-Agent.
+                refresh = { epgUrl, playlistUrl ->
+                    repository.refresh(epgUrl, playlistFetchUserAgentFor(context)(playlistUrl))
+                },
                 warn = { message, cause -> Log.w(REFRESH_LOG_TAG, message, cause) },
                 info = { Log.i(REFRESH_LOG_TAG, it) },
                 gate = sharedRefreshGate,
