@@ -105,7 +105,12 @@ change on the Mini: let the coordinator own every runner.
 emulator or running Gradle on the Mini, check
 `pgrep -fl 'Runner.Worker'`: if any repo's job is running, wait. A CI leg's
 `scripts/emulator.sh stop` kills every emulator on the box, and a second
-emulator makes every bare `adb` call fail ("more than one device").
+device — another emulator, or the director's Shield left attached over
+TCP (§4) — makes every bare `adb` call fail ("more than one device"). The
+CI scripts therefore boot on a fixed console port and export
+`ANDROID_SERIAL=emulator-5554`; do the same for manual Gradle/adb runs
+(`export ANDROID_SERIAL=emulator-5554`) so a connected test never lands on
+the Shield.
 
 The SDK's `platform-tools` is PINNED at adb 35.0.2: 37.0.1 crash-loops on
 macOS 27 while enumerating a USB stick (`usb_osx.cpp: Unable to create an
