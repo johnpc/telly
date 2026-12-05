@@ -43,8 +43,14 @@ def playlist_m3u(base: str) -> str:
 
 
 def media_playlist(media: src.Source, elapsed_s: float) -> str:
-    """A live playlist whose newest segment is the one that became complete at ``elapsed_s``."""
-    newest = int(elapsed_s // media.segment_s)
+    """A live playlist that has been running for ``elapsed_s`` seconds.
+
+    The first request already sees a full ``WINDOW`` (a real origin has been
+    running before the viewer tunes); a one-segment start made Media3 starve
+    2 s into every HLS tune and hid the staged fault behind the fixture's own
+    rebuffer.
+    """
+    newest = int(elapsed_s // media.segment_s) + WINDOW - 1
     first = max(0, newest - WINDOW + 1)
     lines = [
         "#EXTM3U",

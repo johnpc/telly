@@ -61,6 +61,14 @@ class ResilienceSteps(
         driver.assertZapOverlayShows(number, name)
     }
 
+    /** OK on the Retry card; the tune clock restarts because Retry IS a new tune. */
+    @When("I retry playback")
+    fun retryPlayback() {
+        world.select("Retry")
+        tunedAtMs = SystemClock.uptimeMillis()
+        pillSeen = false
+    }
+
     private fun markTuned(name: String) {
         tunedAtMs = SystemClock.uptimeMillis()
         pillSeen = false
@@ -87,12 +95,18 @@ class ResilienceSteps(
         awaitBy(tunedAtMs + seconds * MS, "buffering spinner within ${seconds}s") { spinnerUp() }
     }
 
-    /** The stall = the spinner coming back after playback ran; the pill must follow inside [seconds]. */
+    /**
+     * The stall = the spinner coming BACK after playback ran: the first-frame
+     * probe passes before READY (Media3 renders the first frame while still
+     * buffering), so the tune's own spinner must be gone before a reappearing
+     * one counts. The pill must follow inside [seconds].
+     */
     @Then("the player shows {string} within {int} seconds of the stall")
     fun showsWithinOfStall(
         text: String,
         seconds: Int,
     ) {
+        awaitBy(SystemClock.uptimeMillis() + STALL_WAIT_MS, "the tune's own buffering to end") { !spinnerUp() }
         awaitBy(
             SystemClock.uptimeMillis() + STALL_WAIT_MS,
             "the stream to stall (spinner after playback)",

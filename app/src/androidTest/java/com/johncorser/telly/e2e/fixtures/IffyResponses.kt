@@ -86,8 +86,14 @@ object IffyResponses {
         return response.setBody(mediaPlaylist(elapsed))
     }
 
+    /**
+     * The first request already sees a full [HLS_WINDOW] (like a real live
+     * origin, which has been running before the viewer tuned): a one-segment
+     * start made Media3 starve 2 s into every HLS tune, which hid the staged
+     * fault behind a spinner of the fixture's own making.
+     */
     private fun mediaPlaylist(elapsedSeconds: Double): String {
-        val newest = (elapsedSeconds / IffyMedia.SEGMENT_S).toInt()
+        val newest = (elapsedSeconds / IffyMedia.SEGMENT_S).toInt() + HLS_WINDOW - 1
         val first = max(0, newest - HLS_WINDOW + 1)
         val duration = "%.1f".format(Locale.US, IffyMedia.SEGMENT_S)
         return buildString {

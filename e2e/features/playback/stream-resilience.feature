@@ -94,7 +94,7 @@ Feature: Stream resilience — reconnect fast, show what is happening, never blo
     Then the player shows "Reconnecting" within 10 seconds
     And the player shows a playback error with a Retry action within 60 seconds
     And I see "Connection timed out"
-    When I select "Retry"
+    When I retry playback
     Then the player shows a buffering spinner within 1 second
     And the player shows "Reconnecting" within 10 seconds
 
@@ -128,7 +128,7 @@ Feature: Stream resilience — reconnect fast, show what is happening, never blo
 
   # C12: a media playlist that stops advancing reconnects like a stall.
   Scenario: A stale HLS playlist reconnects visibly and recovers when it advances again
-    Given the channel "Iffy HLS" streams through the "hls-stale;at=4;for=12" fault profile
+    Given the channel "Iffy HLS" streams through the "hls-stale;at=4;for=20" fault profile
     When I tune to "Iffy HLS"
     Then playback starts within 6 seconds
     And the player shows "Reconnecting" within 10 seconds of the stall
