@@ -48,7 +48,13 @@ The reference implementation is `tools/iffy-stream/` (Python 3 stdlib, no
 dependencies). It is what you point a real device at. Each repo's hermetic
 fixture server implements the same catalog natively:
 
-- `telly`: the e2e MockWebServer dispatcher.
+- `telly`: the e2e MockWebServer dispatcher (`app/src/androidTest/.../e2e/fixtures/Iffy*.kt`;
+  the "Iffy One" / "Iffy HLS" fixture channels stream through per-scenario
+  aliases `/iffy/~iffy-one/…` that the Gherkin `Given … streams through the
+  "<profile>" fault profile` step binds). MockWebServer bodies are
+  pre-materialised, so `stall;at>0` is burst-then-silence, and `slow-ramp`,
+  `realtime;preroll>0` and `redirect;scheme=https` answer 400 — the feature
+  header lists what that leaves unasserted on Android.
 - `telly-web`: `e2e/fixtures/serve.mjs`.
 - `telly-apple`: the UI-test fixture server.
 
