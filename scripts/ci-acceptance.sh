@@ -9,6 +9,11 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 mkdir -p artifacts
+# Every adb call AND Gradle's connectedDebugAndroidTest honor ANDROID_SERIAL:
+# the Mini's adb also carries the director's Shield (AGENTS.md §4), and a leg
+# that ran on "all connected devices" would install the test build there.
+# scripts/emulator.sh boots on this console port.
+export ANDROID_SERIAL="${ANDROID_SERIAL:-emulator-${EMULATOR_PORT:-5554}}"
 # A device that is momentarily "offline" (adb reconnecting after the previous
 # leg) must not turn into a failed leg: wait for it to come back first.
 adb wait-for-device

@@ -32,7 +32,8 @@ class Media3PlayerEngine(
     private val mutableState = MutableStateFlow<PlayerState>(PlayerState.Idle)
     private val videoFeed = EngineVideoFeed()
     private val mutablePaused = MutableStateFlow(false)
-    private val reconnector = EngineReconnector(player, reconnect, schedulers.schedule)
+    private val reconnector =
+        EngineReconnector(player, reconnect, schedulers.schedule) { schedulers.telemetry?.note(it) }
     private val watchdog =
         schedulers.watchdog(player, { mutableState.value }, { mutableState.value = reconnector.onStall() })
     private val telemetry = schedulers.telemetry
@@ -102,15 +103,23 @@ class Media3PlayerEngine(
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
+    /**
+     * A retry's own buffering keeps Reconnecting (the pill must not flicker
+     * between attempts, and the stall watchdog must not count it); READY
+     * arms the budget restore; a LIVE stream's ENDED is a dropped
+     * connection, not the end (finite archives, VOD and captures end).
+     */
     override fun onPlaybackStateChanged(playbackState: Int) {
         when (playbackState) {
-            Player.STATE_BUFFERING -> mutableState.value = PlayerState.Buffering
+            Player.STATE_BUFFERING ->
+                if (mutableState.value !is PlayerState.Reconnecting) mutableState.value = PlayerState.Buffering
             Player.STATE_READY -> {
-                reconnector.reset()
+                reconnector.onReady()
                 mutableState.value = PlayerState.Playing
                 videoFeed.onReady(player)
             }
-            Player.STATE_ENDED -> mutableState.value = PlayerState.Ended
+            Player.STATE_ENDED ->
+                mutableState.value = if (player.isCurrentMediaItemLive) reconnector.onDrop() else PlayerState.Ended
             else -> Unit
         }
     }

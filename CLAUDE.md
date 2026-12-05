@@ -98,6 +98,72 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-04** Stream resilience (director, from the Shield: telly sat in
+  "buffering" 18-30 s where TiviMate recovered in seconds; "reconnecting
+  sooner makes a lot of sense"). The contract is `docs/stream-resilience.md`
+  (fault catalog + client rules C1-C14, shared with telly-apple/telly-web);
+  this is the Android slice. **(1) Why it took 30 s.** Media3's stock
+  `DefaultLoadErrorHandlingPolicy` gives a LIVE progressive stream six
+  silent retries (0..5 s apart) and only surfaces the error once the
+  renderer starves, each attempt eating the 8 s read timeout; the stall
+  watchdog waited another 15 ticks (30 s) on top. Now
+  `ResilienceLoadErrorPolicy` (set on the `DefaultMediaSourceFactory`) gives
+  ONE silent 1 s retry to an HTTP-status answer (a 503 hiccup, a
+  not-yet-published HLS segment: C7/C11 stay silent) and makes every other
+  IO failure fatal at once, so `onPlayerError` fires after ONE 8 s read
+  timeout and `EngineReconnector` owns every retry. The timeout stays 8 s
+  (`STREAM_TIMEOUT_MS`, now explicit): C3 says a 5 s pause on the same
+  connection must NOT reconnect, C6 says a dead connection must show its
+  first reconnect within 10 s — the value is bounded from both sides.
+  **(2) Visible, bounded reconnects.** `PlayerState.Reconnecting(attempt,
+  of)` renders "Reconnecting 2/4" (C4) and is KEPT through the retry's own
+  buffering (no pill flicker; the stall watchdog never counts it, so a
+  recovering stream is never double-kicked — by construction, not by
+  waiting). `ReconnectPolicy` is 4 attempts at 1/2/4/8 s (C13): a dead
+  connection costs 8 s per attempt, so the Retry card lands at 8+9+10+12+16
+  = 55 s (C6 ≤ 60; a fifth attempt would be 71 s) and a provider stuck on
+  503 at ~20 s (C8 ≤ 30). The budget is restored after 30 s of stable
+  playback (`EngineReconnector.STABLE_MS`, epoch-cancelled like the retry),
+  not on the first READY — a stream flapping every few seconds no longer
+  retries forever. A LIVE stream's `STATE_ENDED` is a drop (clean EOF, C5)
+  recovered on the same budget via stop → seekToDefaultPosition → prepare
+  (prepare() alone is a no-op on a non-idle player); finite archives, VOD
+  and captures still end. Every attempt, spent budget and restore is one
+  `telly-play` line (C13). `StallDetector.BUFFERING_TICKS` 15 → 6 (12 s):
+  the backstop for a connection that trickles bytes yet never fills the
+  buffer, placed above a 0.7× source's ~7 s rebuffer (C10). **(3) UI.**
+  Fullscreen `Buffering`/`Reconnecting` show a centered spinner (C3;
+  TiviMate shows one; `TellyScreenSpinner` is the shared arc), and
+  `PlayerState.Error` — previously rendered by NOTHING in fullscreen — is a
+  centered card "Playback error — HTTP 503 / Connection timed out /
+  Unplayable stream" (`PlaybackFailure` walks the cause chain for the HTTP
+  status) with a focused Retry button that stands in for the key anchor
+  and forwards every non-OK key to the playback key map, so CH± / MENU /
+  UP / DOWN / BACK work while the card is up (C14); Retry =
+  `TuneController.retune` on a fresh budget. **(4) Fixture fault catalog**
+  in the instrumentation MockWebServer (`e2e/fixtures/Iffy*.kt`,
+  `/iffy/<profile>/stream.ts|index.m3u8|seg-n.ts`, parser 1:1 with
+  `tools/iffy-stream/profiles.py`, unknown names/keys → 400). Two channels
+  appended after HLS Live — 32 "Iffy One" (TS) and 33 "Iffy HLS" — stream
+  through per-scenario ALIASES (`/iffy/~iffy-one/…`) the Gherkin
+  `Given the channel … streams through the "<profile>" fault profile` binds,
+  so one imported channel plays any fault; zap-wrap / channel-count
+  assertions moved 31 → 33 and the recording scenario tunes HLS Live
+  directly. Exact with MockWebServer's pre-materialised bodies: pacing,
+  slow-ttfb, dead (headers, body delayed 120 s), eof, drop (chunked body
+  cut at `at` s = clean EOF), reset (socket closed at half a 2×`at` body —
+  a FIN, not an RST), wrong-type, unaligned, fail-first, same-scheme
+  redirect, hls-404, hls-stale, `stall;at=0`. Approximated: `stall;at>0`
+  = burst-then-silence on the one throttle. NOT stageable and answered
+  400, never faked: slow-ramp, realtime;preroll>0, redirect;scheme=https
+  (no trusted TLS). **(5) Acceptance** `@stream-resilience` (new CI leg):
+  15 scenarios, one per stageable row, budgets measured from real
+  observations (the OK press, the first rendered frame via
+  `PlaybackSessionLog.shared`, the spinner reappearing = the stall, the
+  pill appearing = the reconnect); fixed windows only for the "never
+  shows" absence checks. The feature header lists the rows the fixture
+  cannot stage and why.
+
 - **2026-12-01** Playlist + playback diagnostics (user report: "error with
   the M3U", although the playlist works in other apps). **(1) Typed load
   failures.** `PlaylistLoadFailure` (InvalidUrl · Unreachable · Tls ·

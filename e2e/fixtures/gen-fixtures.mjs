@@ -109,6 +109,33 @@ channels.push({
   cat: "News",
 });
 
+// Stream-resilience e2e (docs/stream-resilience.md): TWO channels appended
+// after HLS Live whose streams go through the fixture host's fault-profile
+// routes (`/iffy/<profile>/…`, served by the instrumentation MockWebServer).
+// `~iffy-one` / `~iffy-hls` are per-scenario ALIASES the acceptance steps
+// bind to a catalog profile ("dead", "stall;at=5;for=25", …); unbound they
+// serve `clean`. No EPG (see NO_EPG_IDS); mirrored 1:1 by FixturePlan. Not
+// emitted for the static demo site (--out): a static host runs no profiles.
+const IFFY_IDS = ["iffy-one.fixture", "iffy-hls.fixture"];
+const IFFY_CHANNELS = [
+  { id: IFFY_IDS[0], name: "Iffy One", url: `${BASE}/iffy/~iffy-one/stream.ts` },
+  { id: IFFY_IDS[1], name: "Iffy HLS", url: `${BASE}/iffy/~iffy-hls/index.m3u8` },
+];
+if (OUT === DIR) {
+  for (const c of IFFY_CHANNELS) {
+    channels.push({
+      num: num++,
+      id: c.id,
+      name: c.name,
+      group: "Iffy",
+      logo: `${BASE}/logos/news-one.png`,
+      url: c.url,
+      titles: GROUPS.News.titles,
+      cat: "News",
+    });
+  }
+}
+
 // ---- HLS stream fixture: master + live media playlist + TS segment slices --
 // Slices are cut at 188-byte TS packet boundaries, so concatenating them (what
 // the recorder does) reproduces news-one.ts byte for byte. The media playlist
@@ -180,7 +207,7 @@ for (const c of channels) {
 }
 // sports-arena-1 ships WITHOUT EPG so "No information" guide cells are real;
 // hls-live-1 records on the no-EPG 3 h fallback.
-const NO_EPG_IDS = new Set(["sports-arena-1.fixture", HLS_ID]);
+const NO_EPG_IDS = new Set(["sports-arena-1.fixture", HLS_ID, ...IFFY_IDS]);
 for (const c of channels) {
   if (NO_EPG_IDS.has(c.id)) continue;
   const rand = rng(c.num * 7919);

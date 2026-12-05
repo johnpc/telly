@@ -48,6 +48,7 @@ object FixtureServer {
         programmes = FixturePlan.schedule(anchorMs)
         altProgrammes = FixturePlan.altSchedule(anchorMs)
         hits.clear()
+        IffyRoutes.reset()
         if (server == null) {
             server =
                 MockWebServer().apply {
@@ -84,6 +85,8 @@ object FixtureServer {
                 path == "/epg.xml" -> text(FixturePlan.xmltv(baseUrl, programmes), "application/xml")
                 path == "/epg-alt.xml" -> text(FixturePlan.xmltv(baseUrl, altProgrammes), "application/xml")
                 path.startsWith("/logos/") || path.startsWith("/streams/") -> asset(path)
+                // Stream-resilience fault catalog (docs/stream-resilience.md).
+                path.startsWith("/iffy/") -> IffyRoutes.dispatch(path, request.getHeader("Host") ?: "$HOST:$PORT")
                 else -> MockResponse().setResponseCode(HTTP_NOT_FOUND)
             }
         }

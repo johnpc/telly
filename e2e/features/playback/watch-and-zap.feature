@@ -47,7 +47,7 @@ Feature: Watch live TV and zap between channels
     Then playback switches to channel 2 "News One HD"
     When I press channel down
     And I press channel down
-    Then playback switches to channel 31 "HLS Live"
+    Then playback switches to channel 33 "Iffy HLS"
 
   Scenario: The quick-bar's Channels list opens the panel focused on the playing channel
     When I long-press ok

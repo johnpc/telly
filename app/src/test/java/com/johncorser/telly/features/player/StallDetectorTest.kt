@@ -59,7 +59,7 @@ class StallDetectorTest {
             assertFalse(detector.onSample(PlayerState.Idle, true, 0L))
             assertFalse(detector.onSample(PlayerState.Ended, true, 0L))
             assertFalse(detector.onSample(PlayerState.Error("x"), true, 0L))
-            assertFalse(detector.onSample(PlayerState.Reconnecting, true, 0L))
+            assertFalse(detector.onSample(PlayerState.Reconnecting(1, 4), true, 0L))
         }
     }
 

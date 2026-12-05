@@ -46,9 +46,9 @@ catalog does not cite.
 
 | Machine | States | Owner | Status | Tests |
 | --- | --- | --- | --- | --- |
-| Engine connection | Idle · Buffering · Playing · Reconnecting(retry armed, epoch-cancelled) · Ended · Error | `app/src/main/java/com/johncorser/telly/features/player/EngineReconnector.kt` (+ `app/src/main/java/com/johncorser/telly/features/player/Media3PlayerEngine.kt`) | explicit | `app/src/test/java/com/johncorser/telly/features/player/Media3PlayerEngineTest.kt` |
-| Reconnect budget | attempt 0..6 with backoff 1→30 s | `app/src/main/java/com/johncorser/telly/features/player/ReconnectPolicy.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/ReconnectPolicyTest.kt` |
-| Stall detector | Healthy · FrozenRun(n) · BufferingRun(n) | `app/src/main/java/com/johncorser/telly/features/player/StallDetector.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/StallDetectorTest.kt` |
+| Engine connection | Idle · Buffering · Playing · Reconnecting(attempt n/N; retry armed, epoch-cancelled; kept through the retry's own buffering) · Ended (finite streams only — a LIVE stream's ENDED is a drop → Reconnecting) · Error(displayable cause → Retry card). Every event (load/stop/release, error, stall, drop, READY) bumps the epoch, so no armed retry or budget restore outlives it; each attempt is logged (`telly-play`) | `app/src/main/java/com/johncorser/telly/features/player/EngineReconnector.kt` (+ `app/src/main/java/com/johncorser/telly/features/player/Media3PlayerEngine.kt`; load errors reach it after ONE read timeout via `app/src/main/java/com/johncorser/telly/features/player/ResilienceLoadErrorPolicy.kt`) | explicit | `app/src/test/java/com/johncorser/telly/features/player/EngineReconnectorTest.kt`, `app/src/test/java/com/johncorser/telly/features/player/Media3PlayerEngineTest.kt`, `app/src/test/java/com/johncorser/telly/features/player/ResilienceLoadErrorPolicyTest.kt`, e2e `@stream-resilience` |
+| Reconnect budget | attempt 0..4 with backoff 1 → 2 → 4 → 8 s (contract C13); restored only after 30 s of uninterrupted playback (`EngineReconnector.STABLE_MS`), never on the first READY | `app/src/main/java/com/johncorser/telly/features/player/ReconnectPolicy.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/ReconnectPolicyTest.kt` |
+| Stall detector | Healthy · FrozenRun(n) · BufferingRun(n) — frozen fires at 5 × 2 s, trickle-buffering at 6 × 2 s (the 30 s grace is retired: a silent connection is caught by the 8 s read timeout first); Reconnecting never counts | `app/src/main/java/com/johncorser/telly/features/player/StallDetector.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/player/StallDetectorTest.kt` |
 | Tuned stream | null · Live(channel) · Archive(channel, url) · External(channel) | `app/src/main/java/com/johncorser/telly/features/playback/TunedStream.kt` (published only by `TuneController.tune`) | explicit | `app/src/test/java/com/johncorser/telly/features/playback/TuneControllerTest.kt`, `app/src/test/java/com/johncorser/telly/features/playback/TuneControllerBlockTest.kt` |
 | Catch-up mode | Off · Playing(request, fromLive) — DERIVED from Tuned stream = Archive(armed url) | `app/src/main/java/com/johncorser/telly/features/catchup/CatchupPlayback.kt` | explicit | `app/src/test/java/com/johncorser/telly/features/catchup/CatchupPlaybackTest.kt` |
 | Catch-up hand-off | Empty · Pending(request) — the guide sets it, the next playback screen consumes it once | `app/src/main/java/com/johncorser/telly/features/catchup/CatchupSession.kt` | guarded | `app/src/test/java/com/johncorser/telly/features/catchup/GuideCatchupTest.kt`, `app/src/test/java/com/johncorser/telly/features/catchup/CatchupPlaybackTest.kt` |
@@ -175,6 +175,28 @@ catalog does not cite.
   rebuffers, dropped frames, formats and the last `PlaybackException` code,
   shown by the quick-bar's "Stream info" overlay and quoted by the
   diagnostics report.
+
+## What the 2026-12-04 pass changed (stream resilience)
+
+- **A stalled stream shows a reconnect inside 10 s, not 30 s of nothing.**
+  Media3's silent retry loop (six attempts for a live progressive stream,
+  the error surfacing only when the renderer starved) is replaced by
+  `ResilienceLoadErrorPolicy`: one silent 1 s retry for an HTTP status
+  answer, everything else fatal at once, so the `EngineReconnector` owns
+  every retry — visibly ("Reconnecting 2/4"), on a 1/2/4/8 s backoff, each
+  attempt in the health log.
+- **Buffering is visible** (fullscreen spinner, contract C3) and a
+  **spent budget is a card with Retry** naming the cause ("HTTP 503",
+  "Connection timed out"), focusable, forwarding every other key so a
+  failure never blocks the remote (C14).
+- **A live stream's clean EOF is a drop**, recovered on the same budget;
+  finite archives, VOD and captures still end.
+- **The budget is restored after 30 s of stable playback**, not on the
+  first READY: a stream flapping every few seconds can no longer retry
+  forever (C13).
+- **The budget is 4 attempts**: a dead connection costs one 8 s read
+  timeout per attempt, so 8 + 9 + 10 + 12 + 16 = 55 s to the Retry card,
+  inside C6's 60 s; a fifth attempt would land at 71 s.
 
 ## Known gaps (listed, not hidden)
 

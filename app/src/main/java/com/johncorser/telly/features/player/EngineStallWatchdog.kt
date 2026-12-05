@@ -76,7 +76,7 @@ class EngineStallWatchdog(
     }
 
     companion object {
-        /** 2 s sampling: frozen video recovers in ~10 s, wedged buffering in ~30 s. */
+        /** 2 s sampling: frozen video recovers in ~10 s, trickle-buffering in ~12 s. */
         const val TICK_MS = 2_000L
     }
 }

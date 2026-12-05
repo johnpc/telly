@@ -5,15 +5,19 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.johncorser.telly.core.state.StateMachine
 
 /**
- * Auto-reconnect for dropped live streams: while the [policy]'s backoff
- * budget lasts, a re-`prepare()` is posted through [schedule] (the player's
- * own thread in prod, a capturing list in tests) and the engine surfaces
- * Reconnecting; a spent budget surfaces the hard error instead.
+ * Auto-reconnect for live streams that error ([onError]), silently wedge
+ * ([onStall]) or hit a clean EOF ([onDrop]): while the [policy]'s budget
+ * lasts, a recovery is posted through [schedule] (the player's own thread in
+ * prod, a capturing list in tests) and the engine surfaces
+ * [PlayerState.Reconnecting] with the attempt number; a spent budget
+ * surfaces [PlayerState.Error] with a displayable cause. Every attempt is
+ * written to the playback health [log] (contract C13).
  *
- * The pending retry is part of the engine's connection state: [reset] (a
- * new load, stop, release or READY) retires it, so a retry armed for one
- * stream can never fire on the next one, re-prepare a stopped pipeline or
- * touch a released player. Retirement is an epoch check inside the posted
+ * Timers are part of the connection state. Every event — a new load, stop,
+ * release ([reset]), an error, a stall, a drop, READY — bumps the [epoch],
+ * so whatever was armed before it (a retry, the stable-playback budget
+ * restore) can never fire on the next stream, re-prepare a stopped pipeline
+ * or touch a released player. Retirement is an epoch check inside the posted
  * closure — the scheduler seam stays a plain post with no cancel handle.
  */
 @StateMachine("Engine connection")
@@ -21,53 +25,79 @@ class EngineReconnector(
     private val player: ExoPlayer,
     private val policy: ReconnectPolicy,
     private val schedule: (Long, () -> Unit) -> Unit,
+    private val log: (String) -> Unit = {},
 ) {
-    /** Bumped by [reset]; a posted retry fires only while its epoch is current. */
+    /** Bumped by every connection event; a posted closure fires only while its epoch is current. */
     private var epoch = 0
 
-    /** Fresh budget AND no pending retry — every new stream / stop / release. */
+    /** Fresh budget AND nothing pending — every new stream / stop / release. */
     fun reset() {
         policy.reset()
         epoch++
     }
 
-    /** The state to surface for [error]; schedules the retry when transient. */
-    fun onError(error: PlaybackException): PlayerState {
-        val delayMs = policy.nextDelayMs() ?: return PlayerState.Error(error.errorCodeName)
-        // A live-window overrun rejoins the edge first; otherwise just re-prepare.
-        retry(delayMs) {
+    /** The state to surface for [error]; arms the retry when the budget allows. */
+    fun onError(error: PlaybackException): PlayerState =
+        recover(PlaybackFailure.describe(error)) {
+            // A live-window overrun rejoins the edge first; otherwise just re-prepare.
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) player.seekToDefaultPosition()
             player.prepare()
         }
-        return PlayerState.Reconnecting
-    }
 
     /**
      * A silently wedged stream (stall watchdog, no error event): the wedged
-     * pipeline must be dropped before re-preparing, so the retry stops the
-     * player, rejoins the live edge (finite archives keep their position)
-     * and prepares again — on the same budget as [onError].
+     * pipeline must be dropped before re-preparing — plain prepare() is a
+     * no-op on a non-idle player — so the retry stops, rejoins the live edge
+     * (finite archives keep their position) and prepares again.
      */
-    fun onStall(): PlayerState {
-        val delayMs = policy.nextDelayMs() ?: return PlayerState.Error(STALLED)
-        retry(delayMs) {
-            player.stop()
-            if (player.isCurrentMediaItemLive) player.seekToDefaultPosition()
-            player.prepare()
+    fun onStall(): PlayerState = recover(PlaybackFailure.STALLED, ::restart)
+
+    /** A live stream reported ENDED: a clean EOF is a drop, not the end (contract C5). */
+    fun onDrop(): PlayerState = recover(PlaybackFailure.DROPPED, ::restart)
+
+    /**
+     * READY arms the budget restore: after [STABLE_MS] without another
+     * event the spent attempts are forgiven (C13 "resets after 30 s of
+     * stable playback"). An error inside that window retires the restore.
+     */
+    fun onReady() {
+        arm(STABLE_MS) {
+            policy.reset()
+            log("reconnect budget restored after ${STABLE_MS}ms stable")
         }
-        return PlayerState.Reconnecting
     }
 
-    private fun retry(
+    private fun restart() {
+        player.stop()
+        if (player.isCurrentMediaItemLive) player.seekToDefaultPosition()
+        player.prepare()
+    }
+
+    private fun recover(
+        cause: String,
+        action: () -> Unit,
+    ): PlayerState {
+        val step = policy.next()
+        if (step == null) {
+            log("reconnect budget spent: $cause")
+            epoch++
+            return PlayerState.Error(cause)
+        }
+        log("reconnect ${step.number}/${step.of} in ${step.delayMs}ms: $cause")
+        arm(step.delayMs, action)
+        return PlayerState.Reconnecting(step.number, step.of)
+    }
+
+    private fun arm(
         delayMs: Long,
         action: () -> Unit,
     ) {
-        val armed = epoch
+        val armed = ++epoch
         schedule(delayMs) { if (armed == epoch) action() }
     }
 
     companion object {
-        /** Displayable cause once a wedged stream spends the retry budget. */
-        const val STALLED = "STREAM_STALLED"
+        /** Uninterrupted playback that earns the budget back (contract C13). */
+        const val STABLE_MS = 30_000L
     }
 }

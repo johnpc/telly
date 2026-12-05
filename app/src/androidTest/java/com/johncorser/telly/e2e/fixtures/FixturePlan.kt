@@ -7,7 +7,8 @@ import java.util.TimeZone
 
 /**
  * Kotlin port of e2e/fixtures/gen-fixtures.mjs: the same 30-channel / 5-group
- * plan over the bundled test-card streams, with playlist.m3u and epg.xml
+ * plan (+ HLS Live + the two "Iffy" fault-profile channels) over the bundled
+ * test-card streams, with playlist.m3u and epg.xml
  * rendered at TEST RUNTIME so "now" programmes always exist. The schedule is
  * deterministic (no RNG) so steps can compute the expected now/next
  * programme for any channel.
@@ -44,6 +45,32 @@ object FixturePlan {
             streamPath = "streams/hls-live.m3u8",
         )
 
+    // Stream-resilience e2e (docs/stream-resilience.md): TWO channels appended
+    // after HLS Live whose streams go through the fixture host's fault-profile
+    // routes. `~iffy-one` / `~iffy-hls` are per-scenario ALIASES the
+    // acceptance steps bind to a catalog profile ("dead", "stall;at=5;for=25",
+    // …) through IffyRoutes.bind; unbound they serve `clean`. No EPG. The
+    // generator mirrors them 1:1 in dev mode (never for the static demo site).
+    private val iffyChannels =
+        listOf(
+            FixtureChannel(
+                number = 32,
+                tvgId = "iffy-one.fixture",
+                name = "Iffy One",
+                group = "Iffy",
+                stream = "news-one",
+                streamPath = "iffy/~iffy-one/stream.ts",
+            ),
+            FixtureChannel(
+                number = 33,
+                tvgId = "iffy-hls.fixture",
+                name = "Iffy HLS",
+                group = "Iffy",
+                stream = "news-one",
+                streamPath = "iffy/~iffy-hls/index.m3u8",
+            ),
+        )
+
     val channels: List<FixtureChannel> =
         groups.entries.flatMapIndexed { groupIndex, (group, plan) ->
             List(CHANNELS_PER_GROUP) { i ->
@@ -56,7 +83,7 @@ object FixturePlan {
                     stream = plan.stream,
                 )
             }
-        } + hlsChannel
+        } + hlsChannel + iffyChannels
 
     fun channelNamed(name: String): FixtureChannel = channels.first { it.name == name }
 
@@ -93,7 +120,8 @@ object FixturePlan {
     // (7) is visible in the guide's initial 7 rows but outside the news
     // family the search scenarios assert complete cards for; the appended
     // HLS Live (31) records on the no-EPG 3 h fallback.
-    val noEpgTvgIds: Set<String> = setOf("sports-arena-1.fixture", "hls-live-1.fixture")
+    val noEpgTvgIds: Set<String> =
+        setOf("sports-arena-1.fixture", "hls-live-1.fixture") + iffyChannels.map { it.tvgId }
 
     // Catch-up e2e: News One is the ONLY catch-up-enabled channel (standard
     // #EXTINF attributes; the template resolves to the same fixture .ts —
@@ -265,7 +293,17 @@ data class FixtureChannel(
     val stream: String,
     /** Non-null overrides the default "streams/<stream>.ts" stream URL path. */
     val streamPath: String? = null,
-)
+) {
+    /** The fault-profile alias behind an "Iffy" channel's stream (`iffy/~<alias>/…`), null otherwise. */
+    val iffyAlias: String?
+        get() {
+            val path = streamPath ?: return null
+            if (!path.startsWith(IFFY_ALIAS_PATH)) return null
+            return path.removePrefix(IFFY_ALIAS_PATH).substringBefore('/')
+        }
+}
+
+private const val IFFY_ALIAS_PATH = "iffy/~"
 
 data class FixtureVodItem(
     val tvgId: String,

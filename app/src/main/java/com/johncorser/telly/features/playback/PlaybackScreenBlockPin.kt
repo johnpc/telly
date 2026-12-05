@@ -1,7 +1,10 @@
 package com.johncorser.telly.features.playback
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.johncorser.telly.features.panel.ChannelPanelScreenPin
+import com.johncorser.telly.features.player.PlayerState
 
 /**
  * The blocked-channel PIN prompts over fullscreen playback, both reusing
@@ -42,8 +45,15 @@ internal fun PlaybackScreenChrome(
     blockPromptOpen: Boolean,
 ) {
     val bare = overlay == PlaybackOverlay.None || overlay == PlaybackOverlay.ZapInfo
+    val playerState by viewModel.playerState.collectAsState()
     if (bare && !blockPromptOpen) {
-        PlaybackScreenKeyAnchor(onKey = viewModel::onKey)
+        // A failed stream swaps the invisible key anchor for the error card:
+        // its Retry button owns focus and forwards every other key.
+        when (val failure = playerState) {
+            is PlayerState.Error ->
+                PlaybackScreenError(failure.message, onRetry = viewModel::retryPlayback, onKey = viewModel::onKey)
+            else -> PlaybackScreenKeyAnchor(onKey = viewModel::onKey)
+        }
     }
     PlaybackScreenOverlays(viewModel, overlay)
     if (blockPromptOpen) {

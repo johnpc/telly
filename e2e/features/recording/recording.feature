@@ -54,8 +54,7 @@ Feature: Record live TV to disk and manage recordings (DVR)
     Then the transport record dot is idle again
 
   Scenario: An HLS channel records to a playable capture
-    When I press channel down
-    Then playback switches to channel 31 "HLS Live"
+    Given I zapped to channel 31 "HLS Live"
     When I record the playing channel from the context sheet
     And I open the recordings library
     Then the recordings library shows a recording of "HLS Live"

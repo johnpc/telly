@@ -26,7 +26,7 @@ class ActiveStream {
         streamUrl == url &&
             !paused &&
             when (state) {
-                PlayerState.Buffering, PlayerState.Playing, PlayerState.Reconnecting -> true
+                PlayerState.Buffering, PlayerState.Playing, is PlayerState.Reconnecting -> true
                 else -> false
             }
 }
