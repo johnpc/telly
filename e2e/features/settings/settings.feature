@@ -169,7 +169,7 @@ Feature: Settings
     And I type "http://10.0.2.2:8090/playlist.m3u?edited=1"
     Then the "Playlist URL" row shows "http://10.0.2.2:8090/playlist.m3u?edited=1"
     And the playlists section lists "10.0.2.2"
-    And I see "Channels: 31"
+    And I see "Channels: 33"
 
   Scenario: A per-playlist User-Agent persists across a relaunch
     When I open the "Playlists" section
@@ -228,7 +228,7 @@ Feature: Settings
     And I activate "Copy diagnostics report"
     Then I see "HTTP status: 200"
     And I see "#EXTM3U present: yes"
-    And I see "Channels parsed: 31"
+    And I see "Channels parsed: 33"
     And I see "VOD entries parsed: 2"
     And I see "Source URL: http://10.0.2.2:8090/playlist.m3u"
     And I see "telly playlist diagnostics"
