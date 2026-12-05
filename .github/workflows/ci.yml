@@ -94,7 +94,7 @@ jobs:
         # One entry per e2e feature area (cucumber tag = @<feature>).
         # scripts/check-feature-coverage.mjs enforces that every
         # e2e/features/**/*.feature file is listed here.
-        feature: [add-playlist, epg-data, watch-and-zap, channel-panel, settings, tv-guide, search, reminders, my-list, vod, recording, block-channel, catch-up]
+        feature: [add-playlist, epg-data, watch-and-zap, channel-panel, settings, tv-guide, search, reminders, my-list, vod, recording, block-channel, catch-up, stream-resilience]
     env:
       TV_AVD: telly-tv36
     steps:

@@ -133,8 +133,6 @@ class PlaybackViewModel(
      */
     val lifecycle = PlaybackLifecycle(tuner, recover = exitToGuide, shouldStop = env.hooks.pip::allowsBackgroundStop)
 
-    private val playerKeymap = env.hooks.playerKeymap
-
     /**
      * Routes a key through the catalogue's key-by-context map; true =
      * consumed. The catch-up context pre-routes seek keys (delegation, not
@@ -143,7 +141,7 @@ class PlaybackViewModel(
     fun onKey(key: PlaybackKey): Boolean {
         // Catch-up seeks first, then a pane dialog's BACK, then the key map.
         if (catchup.keys.onKey(overlays.value, key) || menu.interceptBack(overlays.value, key)) return true
-        return PlaybackKeyPolicy.commandFor(overlays.value, key, playerKeymap())?.also(commands::execute) != null
+        return PlaybackKeyPolicy.commandFor(overlays.value, key, hooks.playerKeymap())?.also(commands::execute) != null
     }
 
     /** OK on a panel row tunes it and shows the compact zap overlay (round3-ref 10). */
@@ -176,6 +174,9 @@ class PlaybackViewModel(
 
     /** The quick-bar's Channels list opens the panel at the tuned row. */
     fun openPanel() = commands.openPanel()
+
+    /** The error card's Retry: re-load the tuned channel on a fresh reconnect budget. */
+    fun retryPlayback() = tuner.retune()
 
     companion object {
         /**

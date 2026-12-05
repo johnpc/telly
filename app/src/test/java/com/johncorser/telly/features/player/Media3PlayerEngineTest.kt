@@ -137,7 +137,7 @@ class Media3PlayerEngineTest {
         assertEquals(PlayerState.Idle, engine.state.value)
 
         listener.captured.onPlayerError(ioError())
-        assertEquals(PlayerState.Reconnecting, engine.state.value)
+        assertEquals(PlayerState.Reconnecting(1, 2), engine.state.value)
         assertEquals(1_000L, scheduled.single().first)
 
         scheduled.removeAt(0).second() // the scheduled retry re-prepares
@@ -152,16 +152,74 @@ class Media3PlayerEngineTest {
     }
 
     @Test
-    fun `becoming ready re-arms the reconnect budget`() {
+    fun `thirty seconds of stable playback re-arm the reconnect budget`() {
         val engine = engine(ReconnectPolicy(maxAttempts = 1))
 
         listener.captured.onPlayerError(ioError())
         scheduled.removeAt(0).second()
         listener.captured.onPlaybackStateChanged(Player.STATE_READY)
         assertEquals(PlayerState.Playing, engine.state.value)
+        assertEquals(EngineReconnector.STABLE_MS, scheduled.single().first)
+        scheduled.removeAt(0).second() // 30 s stable: budget restored
 
         listener.captured.onPlayerError(ioError())
-        assertEquals(PlayerState.Reconnecting, engine.state.value)
+        assertEquals(PlayerState.Reconnecting(1, 1), engine.state.value)
+    }
+
+    @Test
+    fun `an error right after READY does not get a fresh budget`() {
+        val engine = engine(ReconnectPolicy(maxAttempts = 1))
+
+        listener.captured.onPlayerError(ioError())
+        scheduled.removeAt(0).second()
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+
+        listener.captured.onPlayerError(ioError())
+        assertEquals(PlayerState.Error("ERROR_CODE_IO_UNSPECIFIED"), engine.state.value)
+    }
+
+    @Test
+    fun `a retry's own buffering keeps the Reconnecting pill up`() {
+        val engine = engine()
+        listener.captured.onPlayerError(ioError())
+        scheduled.removeAt(0).second()
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_BUFFERING)
+        assertEquals(PlayerState.Reconnecting(1, 4), engine.state.value)
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        assertEquals(PlayerState.Playing, engine.state.value)
+    }
+
+    @Test
+    fun `a live stream that ends is a drop and reconnects from the edge`() {
+        val engine = engine()
+        every { player.isCurrentMediaItemLive } returns true
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_ENDED)
+
+        assertEquals(PlayerState.Reconnecting(1, 4), engine.state.value)
+        scheduled.single().second()
+        verify {
+            player.stop()
+            player.seekToDefaultPosition()
+            player.prepare()
+        }
+    }
+
+    @Test
+    fun `reconnect attempts reach the playback health log`() {
+        val lines = mutableListOf<String>()
+        every { player.addListener(capture(listener)) } just Runs
+        every { player.setVideoFrameMetadataListener(capture(frameListener)) } just Runs
+        Media3PlayerEngine(
+            player,
+            schedulers = EngineSchedulers({ _, _ -> }, telemetry = PlaybackTelemetry({ 0L }) { lines += it }),
+        )
+
+        listener.captured.onPlayerError(ioError())
+
+        assertEquals(listOf("reconnect 1/4 in 1000ms: ERROR_CODE_IO_UNSPECIFIED"), lines)
     }
 
     @Test
@@ -184,7 +242,7 @@ class Media3PlayerEngineTest {
         val engine = engine()
         engine.load("http://s/1.ts")
         listener.captured.onPlayerError(ioError())
-        assertEquals(PlayerState.Reconnecting, engine.state.value)
+        assertEquals(PlayerState.Reconnecting(1, 4), engine.state.value)
 
         engine.load("http://s/2.ts") // the user moved on before the retry fired
         scheduled.removeAt(0).second()
@@ -449,8 +507,8 @@ class Media3PlayerEngineTest {
 
         freezeOut()
 
-        assertEquals(PlayerState.Reconnecting, engine.state.value)
-        scheduled.single().second() // the recovery drops the wedged pipeline
+        assertEquals(PlayerState.Reconnecting(1, 4), engine.state.value)
+        scheduled.last().second() // the recovery drops the wedged pipeline (READY armed the stable timer first)
         verify {
             player.stop()
             player.seekToDefaultPosition()
@@ -465,7 +523,7 @@ class Media3PlayerEngineTest {
         listener.captured.onPlaybackStateChanged(Player.STATE_READY)
 
         freezeOut()
-        scheduled.single().second()
+        scheduled.last().second()
 
         verify(exactly = 0) { player.seekToDefaultPosition() }
         verify {
@@ -481,7 +539,7 @@ class Media3PlayerEngineTest {
 
         freezeOut()
 
-        assertEquals(PlayerState.Error(EngineReconnector.STALLED), engine.state.value)
+        assertEquals(PlayerState.Error(PlaybackFailure.STALLED), engine.state.value)
     }
 
     @Test

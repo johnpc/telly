@@ -61,6 +61,10 @@ http://10.0.2.2:8090/streams/music-box.ts
 http://10.0.2.2:8090/streams/music-box.ts
 #EXTINF:-1 tvg-id="hls-live-1.fixture" tvg-name="HLS Live" tvg-logo="http://10.0.2.2:8090/logos/news-one.png" group-title="HLS",HLS Live
 http://10.0.2.2:8090/streams/hls-live.m3u8
+#EXTINF:-1 tvg-id="iffy-one.fixture" tvg-name="Iffy One" tvg-logo="http://10.0.2.2:8090/logos/news-one.png" group-title="Iffy",Iffy One
+http://10.0.2.2:8090/iffy/~iffy-one/stream.ts
+#EXTINF:-1 tvg-id="iffy-hls.fixture" tvg-name="Iffy HLS" tvg-logo="http://10.0.2.2:8090/logos/news-one.png" group-title="Iffy",Iffy HLS
+http://10.0.2.2:8090/iffy/~iffy-hls/index.m3u8
 #EXTINF:-1 tvg-id="vod-big-buck.fixture" tvg-name="Big Buck Bunny" tvg-logo="http://10.0.2.2:8090/logos/movie-house.png" group-title="Cinema",Big Buck Bunny
 http://10.0.2.2:8090/streams/vod-sample.mp4
 #EXTINF:-1 tvg-id="vod-sintel.fixture" tvg-name="Sintel" tvg-logo="http://10.0.2.2:8090/logos/movie-house.png" group-title="Cinema",Sintel

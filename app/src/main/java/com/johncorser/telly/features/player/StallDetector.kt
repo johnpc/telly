@@ -7,8 +7,9 @@ import com.johncorser.telly.core.state.StateMachine
  * failure auto-reconnect can't see because no onPlayerError ever fires:
  * the position freezing while the player still claims to be playing (dead
  * renderer pipeline / stalled source), or a buffering state that never
- * resolves. Pure logic: the watchdog owns the sampling cadence, so the
- * thresholds are consecutive tick counts, not wall time.
+ * resolves although bytes keep arriving. Pure logic: the watchdog owns the
+ * sampling cadence, so the thresholds are consecutive tick counts, not wall
+ * time. A reconnect in flight reports Reconnecting, which never counts.
  */
 @StateMachine("Stall detector")
 class StallDetector(
@@ -59,8 +60,16 @@ class StallDetector(
         /** Consecutive 2 s samples with zero movement while "playing" (~10 s). */
         const val FROZEN_TICKS = 5
 
-        /** Consecutive 2 s samples stuck buffering (~30 s — past the deepest
-         * reconnect backoff, so a recovering stream is never double-kicked). */
-        const val BUFFERING_TICKS = 15
+        /**
+         * Consecutive 2 s samples stuck buffering (~12 s). A connection that
+         * went silent is caught earlier by the 8 s read timeout
+         * ([STREAM_TIMEOUT_MS] → onPlayerError → visible reconnect), so this
+         * is the backstop for a stream that keeps trickling bytes yet never
+         * fills the buffer. It sits past the 5 s post-rebuffer start target
+         * at a 0.7× source (~7 s, contract C10: rebuffers, never an error)
+         * and a recovering stream is never double-kicked because the engine
+         * reports Reconnecting — not Buffering — until the retry is READY.
+         */
+        const val BUFFERING_TICKS = 6
     }
 }

@@ -12,6 +12,14 @@ set -euo pipefail
 AVD="${2:-telly-tv36}"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/homebrew/share/android-commandlinetools}}"
 export PATH="$SDK/platform-tools:$SDK/emulator:$SDK/cmdline-tools/latest/bin:$PATH"
+# The Mini's adb also carries the director's Shield (field diagnostics,
+# AGENTS.md §4). A bare `adb shell` then fails with "more than one device" and
+# the boot poll below never sees sys.boot_completed (run 47475669043: every
+# leg "did not boot in time"). Boot on a FIXED console port and address the
+# emulator by serial; ci-acceptance.sh exports the same serial as
+# ANDROID_SERIAL so Gradle's connected tests never land on the Shield.
+PORT="${EMULATOR_PORT:-5554}"
+SERIAL="emulator-$PORT"
 
 case "${1:-}" in
   ensure-avd)
@@ -41,7 +49,7 @@ case "${1:-}" in
     # the command (the emulator never started and the old adb wait-for-device
     # blocked a CI leg for 20 min). A disowned background process survives the
     # step; stdin from /dev/null so it never waits on a terminal.
-    emulator -avd "$AVD" -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
+    emulator -avd "$AVD" -port "$PORT" -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim \
       -no-snapshot-save -no-snapshot-load < /dev/null > "$log" 2>&1 &
     disown
     for _ in $(seq 1 100); do
@@ -50,12 +58,12 @@ case "${1:-}" in
         tail -20 "$log" >&2 || true
         exit 1
       fi
-      if adb devices 2>/dev/null | grep -q '^emulator-[0-9]*[[:space:]]*device' &&
-        [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
-        adb shell settings put global window_animation_scale 0 >/dev/null
-        adb shell settings put global transition_animation_scale 0 >/dev/null
-        adb shell settings put global animator_duration_scale 0 >/dev/null
-        echo "emulator $AVD booted"
+      if adb devices 2>/dev/null | grep -q "^$SERIAL[[:space:]]*device" &&
+        [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+        adb -s "$SERIAL" shell settings put global window_animation_scale 0 >/dev/null
+        adb -s "$SERIAL" shell settings put global transition_animation_scale 0 >/dev/null
+        adb -s "$SERIAL" shell settings put global animator_duration_scale 0 >/dev/null
+        echo "emulator $AVD booted as $SERIAL"
         exit 0
       fi
       sleep 3

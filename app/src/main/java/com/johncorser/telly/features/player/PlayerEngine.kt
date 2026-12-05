@@ -12,15 +12,21 @@ sealed interface PlayerState {
     data object Playing : PlayerState
 
     /**
-     * A live stream dropped and the engine is re-preparing it (auto-reconnect
-     * with exponential backoff). Transient — resolves to [Playing] on success
-     * or [Error] once the retry budget is spent.
+     * A live stream dropped, stalled or errored and the engine is re-preparing
+     * it: [attempt] of [of] on the reconnect budget's backoff (the pill reads
+     * "Reconnecting 2/4"). Transient — resolves to [Playing] on success or
+     * [Error] once the budget is spent. Stays through the retry's own
+     * buffering so the pill never flickers between attempts.
      */
-    data object Reconnecting : PlayerState
+    data class Reconnecting(
+        val attempt: Int,
+        val of: Int,
+    ) : PlayerState
 
     /** A finite stream (archive / VOD / capture) reached its end. */
     data object Ended : PlayerState
 
+    /** [message] is displayable ("HTTP 503", "Connection timed out"); see PlaybackFailure. */
     data class Error(
         val message: String,
     ) : PlayerState
