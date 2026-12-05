@@ -202,7 +202,7 @@ Feature: Settings
     And I activate "Update playlist"
     Then I see "Couldn't update playlist: HTTP 403"
     And the "Last update" row eventually shows "HTTP 403"
-    And the playlist still has 31 channels
+    And the playlist still has 33 channels
 
   Scenario: Test playlist reports a healthy playlist without importing it
     When I open the "Playlists" section
