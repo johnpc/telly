@@ -13,7 +13,7 @@ class ActiveStreamTest {
 
         assertTrue(active.isCurrent("http://s/1.ts", PlayerState.Playing, paused = false))
         assertTrue(active.isCurrent("http://s/1.ts", PlayerState.Buffering, paused = false))
-        assertTrue(active.isCurrent("http://s/1.ts", PlayerState.Reconnecting, paused = false))
+        assertTrue(active.isCurrent("http://s/1.ts", PlayerState.Reconnecting(1, 4), paused = false))
         assertFalse(active.isCurrent("http://s/2.ts", PlayerState.Playing, paused = false))
     }
 

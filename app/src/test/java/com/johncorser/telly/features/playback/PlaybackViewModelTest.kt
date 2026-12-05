@@ -6,6 +6,7 @@ import com.johncorser.telly.core.settings.SettingsRepository
 import com.johncorser.telly.features.guide.ChannelOptionsDialog
 import com.johncorser.telly.features.guide.GuideChannelOptions
 import com.johncorser.telly.features.playback.tracks.TrackPickerKind
+import com.johncorser.telly.features.player.PlayerState
 import com.johncorser.telly.features.player.VideoDetails
 import com.johncorser.telly.testutil.testProgram
 import kotlinx.coroutines.flow.first
@@ -107,6 +108,18 @@ class PlaybackViewModelTest : PlaybackVmHarness() {
 
             assertTrue(opened)
             assertEquals(PlaybackOverlay.None, vm.overlay.value)
+        }
+
+    @Test
+    fun `the error card's Retry re-loads the tuned channel`() =
+        runTest {
+            val vm = buildVm()
+            engine.loaded.clear()
+            engine.state.value = PlayerState.Error("HTTP 503")
+
+            vm.retryPlayback()
+
+            assertEquals(listOf("http://s/1.ts"), engine.loaded)
         }
 
     @Test

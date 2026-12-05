@@ -62,7 +62,7 @@ private fun previewKeyOf(key: Key): PlaybackKey =
         else -> PlaybackKey.CHANNEL_DOWN
     }
 
-private fun mapKeyEvent(
+internal fun mapKeyEvent(
     event: KeyEvent,
     detector: HoldKeyDetector<PlaybackKey>,
 ): PlaybackKey? {
