@@ -9,7 +9,7 @@ read-only over adb (local emulator only).
 ## APK provenance (never re-download)
 
 - Stored at **`~/apks/tivimate-5.2.0.apk`** on this machine (17 160 198 bytes).
-- Source: Aptoide open API via the umbrel box (`ssh umbrel@192.168.7.211`, work network
+- Source: Aptoide open API via the umbrel box (`ssh umbrel@10.0.0.14`, work network
   blocks APK mirrors): `listAppVersions/package_name=ar.tvplayer.tv` → store `pukkatv`,
   vername **5.2.0**, vercode **5208**, malware rank **TRUSTED**, md5
   `6bb187b6691165853643170e0099c100`; download URL
