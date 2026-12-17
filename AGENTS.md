@@ -141,8 +141,8 @@ external-files location was wiped by that uninstall, so CI never kept one).
 
 ## 4. Field diagnostics on the director's Shield
 
-- **Install:** `adb connect 192.168.4.241:5555`, then
-  `adb -s 192.168.4.241:5555 install -r app-debug.apk` with a debug APK
+- **Install:** `adb connect 10.0.0.26:5555`, then
+  `adb -s 10.0.0.26:5555 install -r app-debug.apk` with a debug APK
   built ON THE MINI (its debug key is the one the Shield's install is signed
   with since 2026-11-16; any other key forces an uninstall, which wipes the
   director's data). The app is debuggable, so data can be backed up first:
