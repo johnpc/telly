@@ -53,17 +53,24 @@ Feature: TV guide
   # The dropdown moved to long-OK (a regular OK now plays the channel). Play
   # channel is the top row and is live; Remind is live (reminders slice,
   # e2e/features/reminders); the rest open the coming-soon placeholder.
-  # Issue #14: the OK RELEASE arrives after the dropdown has taken focus;
-  # it must not activate "Play channel" (the dropdown stays, first row focused).
   Scenario: Long-OK on a programme opens the cell dropdown
     When I press dpad right
     And I long-press ok
     Then a dropdown anchored under the cell lists exactly "Play channel", "Remind", "Record", "Custom recording", "Add to My list", "Program description"
-    And "Play channel" has focus
     When I select "Program description"
     Then I see "Coming soon to telly"
     When I press back
     Then the programme grid is focused again
+
+  # Issue #14 (MIBOX4): the OK RELEASE arrives after the dropdown has taken
+  # focus. It must not activate "Play channel" — the dropdown stays up with
+  # its first row focused, exactly as if the finger had lifted before it opened.
+  Scenario: Releasing a long-OK after the dropdown appears does not activate its first row
+    When I press dpad right
+    And I long-press ok
+    Then I see "Play channel"
+    And "Play channel" has focus
+    And I see the preview window playing channel 1 "News One"
 
   Scenario: LEFT at the grid edge opens the groups column
     When I press dpad left
