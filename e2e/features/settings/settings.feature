@@ -291,6 +291,18 @@ Feature: Settings
     And I choose "8"
     Then the "Panels timeout, sec" row shows "8"
 
+  # Issue #13 (MIBOX4): the picker opened with NO focused row, so the next
+  # D-pad press fell through to the screen under the sheet. The current
+  # option must hold focus the moment the picker opens.
+  Scenario: A picker opens with its current option focused and the D-pad picks another
+    When I open the "Appearance" section
+    And I activate "Player"
+    And I activate "Panels transparency"
+    Then "0%" has focus
+    When I press dpad down
+    And I press ok
+    Then the "Panels transparency" row shows "10%"
+
   Scenario: Hiding the Favorites group removes it from the channel panel
     When I open the "Appearance" section
     And I activate "Groups"
