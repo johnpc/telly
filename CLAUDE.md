@@ -98,6 +98,33 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-22** A key release is delivered only to the node that saw its
+  press (issue #14, Xiaomi MIBOX4: "long-pressing OK in the EPG mimics a
+  double press — it always jumps into the first menu option"). Root cause:
+  the hold fires `LONG_OK` on the first auto-repeat, the cell dropdown
+  composes and its first row grabs focus while OK is still held, and the
+  eventual `ACTION_UP` lands on THAT row — tv-material's `Surface` clicks
+  on any `ACTION_UP` without checking it saw the `ACTION_DOWN`, so "Play
+  channel" fired. The same shape exists for every hold that opens a focused
+  surface (player long-OK → quick bar, panel/My list/recordings row
+  long-click → sheet). Why no leg caught it: the harness slept between
+  injected repeats, and the Compose test clock only advances inside
+  `waitForIdle`, so the dropdown never composed until after the release
+  (probe-logged: every repeat and the UP hit the grid anchor). **Fix:**
+  `KeyReleasePairing` (catalogued state machine, per focusable) swallows an
+  OK release whose press (repeat 0) that node never saw; it rides on the
+  appear-time focus grab (`stickyFocusGrab` → `pairedOkRelease`), i.e.
+  exactly the node a mid-hold release lands on. Rows with a long action
+  stop using Surface's `onLongClick` (it flags the row on repeat 1 and only
+  clears on the NEXT release it sees — once the release is swallowed on the
+  sheet, the row would eat its next tap) and use `holdOk` over the shared
+  `HoldKeyDetector`: one `onHold` on the first repeat, later repeats and
+  the release consumed before Surface. **Harness:** `longPressKey` now
+  mirrors Android's repeat timing (500 ms, then 50 ms) and lets composition
+  run between events, so every long-press scenario (tv-guide, reminders,
+  my-list, channel-panel, recording) exercises the real race; the guide
+  scenario additionally asserts "Play channel" holds focus after the hold.
+
 - **2026-12-22** Logo initials are a fallback, not an underlay (issue #12,
   Xiaomi MIBOX4: "placeholder text is still visible behind transparent
   logos; EPG, lists, player"). `TellyScreenLogoTile` drew the initials

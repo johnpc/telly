@@ -85,10 +85,13 @@ fun stickyFocusGrab(
             placed = { placed.value },
         )
     }
+    // The grab target is the node an OK release lands on when the hold that
+    // opened this surface is still going (issue #14): pair releases here.
     return Modifier
         .focusRequester(requester)
         .onPlaced { placed.value = true }
         .onFocusChanged { if (it.hasFocus) landed.value = true }
+        .pairedOkRelease()
 }
 
 /**
