@@ -98,6 +98,23 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-22** Settings pickers focus their current option on open (issue
+  #13, Xiaomi MIBOX4: "Settings -> Appearance -> Player -> Panels
+  transparency: focus is lost and navigation returns to the main menu").
+  `SettingsScreenChoiceList` rendered its rows with no initial focus grab
+  while `SettingsScreen` drops the section sheet underneath every overlay,
+  so opening a picker unmounted the focused row and left Compose with no
+  focused node at all; the next D-pad press then landed on the first
+  focusable the focus system could find — the guide / main menu under the
+  dimmed scrim (reproduced on the API 36 emulator: 0%/10%/25%/50% all
+  unfocused, DOWN presses inert). The one-line policy is
+  `initialFocusRaw` (current option, else the first) and the list uses the
+  same `requestFocus` + `FocusSeed` pattern as the section rows, so the
+  checked option holds focus the frame the picker opens. The e2e settings
+  scenarios always focused picker rows through semantics (`I choose`),
+  which is why the gap never showed; the new scenario navigates the picker
+  with D-pad keys only.
+
 - **2026-12-22** A key release is delivered only to the node that saw its
   press (issue #14, Xiaomi MIBOX4: "long-pressing OK in the EPG mimics a
   double press — it always jumps into the first menu option"). Root cause:
