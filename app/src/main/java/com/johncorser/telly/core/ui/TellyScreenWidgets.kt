@@ -2,28 +2,23 @@ package com.johncorser.telly.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
-import coil.compose.AsyncImage
 import com.johncorser.telly.core.design.TELLY_PROGRESS_TRACK
 
 /**
  * Playback widgets shared by the info overlay and the channel panel (rows
- * and overlay must not duplicate each other — jscpd threshold is 0).
+ * and overlay must not duplicate each other — jscpd threshold is 0). The
+ * channel-logo tile lives in [TellyScreenLogoTile].
  */
 private const val PERMILLE = 1000f
 
@@ -61,35 +56,3 @@ fun TellyScreenProgressBar(
         }
     }
 }
-
-/** Channel-logo tile (corners + fill from Appearance -> Logos) with an initials fallback under the image. */
-@Composable
-fun TellyScreenLogoTile(
-    logoUrl: String?,
-    name: String,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    width: Dp = size,
-) {
-    val style = LocalLogoStyle.current
-    Box(
-        modifier
-            .size(width = width, height = size)
-            .clip(RoundedCornerShape(style.cornerDp.dp))
-            .background(Color(style.background)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = initialsOf(name), color = Color.White, fontSize = (size.value / 3).sp)
-        logoUrl?.let {
-            AsyncImage(model = it, contentDescription = "$name logo", modifier = Modifier.fillMaxSize())
-        }
-    }
-}
-
-private fun initialsOf(name: String): String =
-    name
-        .split(' ')
-        .filter { it.isNotBlank() }
-        .take(2)
-        .map { it.first().uppercaseChar() }
-        .joinToString("")
