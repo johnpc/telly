@@ -21,6 +21,20 @@ premium tier — every feature ships free.
 > **not affiliated with, endorsed by, or connected to TiviMate** or its developers
 > in any way.
 
+## telly on every screen
+
+telly is three native apps and one landing page, built from the same Gherkin
+acceptance specs so the guide, keys and settings behave the same everywhere.
+
+| Platform | Repo | Get it |
+| --- | --- | --- |
+| **Android TV** (this repo) | [johnpc/telly](https://github.com/johnpc/telly) | [GitHub Releases](https://github.com/johnpc/telly/releases/latest) — sideload the APK |
+| iPhone, iPad, Apple TV | [johnpc/telly-apple](https://github.com/johnpc/telly-apple) | [App Store](https://apps.apple.com/us/app/telly-iptv-player/id6813536595) |
+| Web (any browser, Xbox, LG webOS, Samsung Tizen) | [johnpc/telly-web](https://github.com/johnpc/telly-web) | [telly.jpc.io](https://telly.jpc.io/) |
+
+Landing page with getting-started steps and screenshots: **[tellyapp.jpc.io](https://tellyapp.jpc.io)**
+([johnpc/telly-website](https://github.com/johnpc/telly-website)).
+
 ## Features
 
 ### TV guide
