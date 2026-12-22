@@ -30,9 +30,9 @@ fun TellyScreenChannelRow(
 ) {
     Surface(
         onClick = onClick,
-        onLongClick = onLongClick,
         modifier =
             modifier
+                .holdOk(onLongClick)
                 .testTag(tag)
                 .fillMaxWidth()
                 .height(39.dp),

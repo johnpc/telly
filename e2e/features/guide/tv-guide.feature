@@ -53,10 +53,13 @@ Feature: TV guide
   # The dropdown moved to long-OK (a regular OK now plays the channel). Play
   # channel is the top row and is live; Remind is live (reminders slice,
   # e2e/features/reminders); the rest open the coming-soon placeholder.
+  # Issue #14: the OK RELEASE arrives after the dropdown has taken focus;
+  # it must not activate "Play channel" (the dropdown stays, first row focused).
   Scenario: Long-OK on a programme opens the cell dropdown
     When I press dpad right
     And I long-press ok
     Then a dropdown anchored under the cell lists exactly "Play channel", "Remind", "Record", "Custom recording", "Add to My list", "Program description"
+    And "Play channel" has focus
     When I select "Program description"
     Then I see "Coming soon to telly"
     When I press back

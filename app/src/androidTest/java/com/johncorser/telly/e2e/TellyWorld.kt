@@ -123,18 +123,32 @@ class TellyWorld(
     /** Hold DPAD-center: down, auto-repeats while held, then release. */
     fun longPressOk() = longPressKey(KeyEvent.KEYCODE_DPAD_CENTER)
 
-    /** Hold any key: down, auto-repeats while held, then release. */
+    /**
+     * Hold any key the way a remote does: down, the first auto-repeat after
+     * Android's 500 ms key-repeat timeout, 50 ms repeats, then release ~0.4 s
+     * later. The UI must RUN between the events — the Compose test clock only
+     * advances inside [ComposeTestRule.waitForIdle], so a plain sleep froze
+     * composition for the whole hold and the release always reached the
+     * node that saw the press. On a real device the hold's sheet composes
+     * and takes focus mid-hold and the release lands THERE (issue #14).
+     */
     fun longPressKey(keyCode: Int) {
         compose.waitForIdle()
         val downTime = SystemClock.uptimeMillis()
         injectHeld(heldEvent(downTime, KeyEvent.ACTION_DOWN, repeat = 0, keyCode = keyCode))
+        settleHeld(KEY_REPEAT_TIMEOUT_MS)
         repeat(LONG_PRESS_REPEATS) { index ->
-            SystemClock.sleep(LONG_PRESS_STEP_MS)
             injectHeld(heldEvent(downTime, KeyEvent.ACTION_DOWN, repeat = index + 1, keyCode = keyCode))
+            settleHeld(KEY_REPEAT_DELAY_MS)
         }
-        SystemClock.sleep(LONG_PRESS_STEP_MS)
         injectHeld(heldEvent(downTime, KeyEvent.ACTION_UP, repeat = 0, keyCode = keyCode))
         compose.waitForIdle()
+    }
+
+    /** Let composition catch up with a held key, then wait out the repeat interval. */
+    private fun settleHeld(intervalMs: Long) {
+        compose.waitForIdle()
+        SystemClock.sleep(intervalMs)
     }
 
     /** UiAutomation reports whether the system accepted each held event; refusals are logged. */
@@ -309,8 +323,9 @@ class TellyWorld(
 
     companion object {
         const val DEFAULT_TIMEOUT_MS = 30_000L
-        private const val LONG_PRESS_REPEATS = 6
-        private const val LONG_PRESS_STEP_MS = 150L
+        private const val LONG_PRESS_REPEATS = 8
+        private const val KEY_REPEAT_TIMEOUT_MS = 500L
+        private const val KEY_REPEAT_DELAY_MS = 50L
         private const val FOCUS_SETTLE_MS = 350L
         private const val KEY_RETRY_MS = 100L
         private const val QUICK_BAR_SLOTS = 10
