@@ -98,6 +98,20 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-22** Logo initials are a fallback, not an underlay (issue #12,
+  Xiaomi MIBOX4: "placeholder text is still visible behind transparent
+  logos; EPG, lists, player"). `TellyScreenLogoTile` drew the initials
+  Text and then the `AsyncImage` on top of it, so any logo with alpha
+  (transparent PNGs — most provider logos) showed the letters through; the
+  five fixture logos were all opaque RGB, which is why no leg ever saw it.
+  The tile now keeps Coil's painter state (`onState`) and composes the
+  initials ONLY while that state is not `Success` (loading, no URL, or a
+  failed load), so the fallback still covers missing/broken logos and
+  vanishes the moment a real logo renders. Fixture `news-one.png` is now
+  RGBA with a transparent background (same glyph), and the tv-guide leg
+  asserts that once the "News One" logo has loaded no `logo-initials`
+  node remains anywhere in the guide.
+
 - **2026-12-04** Stream resilience (director, from the Shield: telly sat in
   "buffering" 18-30 s where TiviMate recovered in seconds; "reconnecting
   sooner makes a lot of sense"). The contract is `docs/stream-resilience.md`

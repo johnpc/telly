@@ -17,6 +17,12 @@ Feature: TV guide
     And the grid shows the current and next programme cells of "News One"
     And channels without EPG show "No information" cells
 
+  # Issue #12: the initials are a FALLBACK; fixture News One is a PNG with
+  # a transparent background, so initials left underneath it would show.
+  Scenario: A loaded logo replaces the initials fallback, even when it is transparent
+    Then the "News One" logo has loaded
+    And no channel logo still shows its initials fallback
+
   Scenario: The timeline header shows half-hour ticks around now
     Then the header clock shows today's date and time
     And the timeline shows labels every 30 minutes

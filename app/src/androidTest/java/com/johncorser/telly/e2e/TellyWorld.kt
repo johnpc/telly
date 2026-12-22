@@ -186,8 +186,9 @@ class TellyWorld(
     fun waitForGone(
         matcher: SemanticsMatcher,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
+        unmerged: Boolean = false,
     ) {
-        compose.waitUntil("expected none of ${matcher.description}", timeoutMs) { nodeCount(matcher) == 0 }
+        compose.waitUntil("expected none of ${matcher.description}", timeoutMs) { nodeCount(matcher, unmerged) == 0 }
     }
 
     fun waitForText(

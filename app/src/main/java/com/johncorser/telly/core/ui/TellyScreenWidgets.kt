@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
 import com.johncorser.telly.core.design.TELLY_PROGRESS_TRACK
 
 /**
@@ -62,7 +67,12 @@ fun TellyScreenProgressBar(
     }
 }
 
-/** Channel-logo tile (corners + fill from Appearance -> Logos) with an initials fallback under the image. */
+/**
+ * Channel-logo tile (corners + fill from Appearance -> Logos). The initials
+ * are the FALLBACK, shown only until Coil reports the logo loaded: drawn
+ * underneath the image they showed through every transparent PNG (issue
+ * #12 — "placeholder text is still visible behind them").
+ */
 @Composable
 fun TellyScreenLogoTile(
     logoUrl: String?,
@@ -72,6 +82,7 @@ fun TellyScreenLogoTile(
     width: Dp = size,
 ) {
     val style = LocalLogoStyle.current
+    var image by remember(logoUrl) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     Box(
         modifier
             .size(width = width, height = size)
@@ -79,9 +90,21 @@ fun TellyScreenLogoTile(
             .background(Color(style.background)),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = initialsOf(name), color = Color.White, fontSize = (size.value / 3).sp)
+        if (image !is AsyncImagePainter.State.Success) {
+            Text(
+                text = initialsOf(name),
+                color = Color.White,
+                fontSize = (size.value / 3).sp,
+                modifier = Modifier.testTag("logo-initials"),
+            )
+        }
         logoUrl?.let {
-            AsyncImage(model = it, contentDescription = "$name logo", modifier = Modifier.fillMaxSize())
+            AsyncImage(
+                model = it,
+                contentDescription = "$name logo",
+                modifier = Modifier.fillMaxSize(),
+                onState = { state -> image = state },
+            )
         }
     }
 }

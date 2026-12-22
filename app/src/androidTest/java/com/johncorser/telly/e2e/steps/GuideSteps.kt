@@ -202,6 +202,13 @@ class GuideSteps(
     @Then("I see the {string} screen")
     fun seeScreen(title: String) = world.waitForText(title)
 
+    @Then("the {string} logo has loaded")
+    fun logoLoaded(channel: String) = world.waitFor(hasContentDescription("$channel logo"), unmerged = true)
+
+    /** Every fixture logo loads, so once they have no tile may still draw its initials. */
+    @Then("no channel logo still shows its initials fallback")
+    fun noInitialsFallback() = world.waitForGone(hasTestTag("logo-initials"), unmerged = true)
+
     @Then("the programme grid is focused again")
     fun gridFocusedAgain() {
         world.waitForGone(hasText("Coming soon to telly"))
