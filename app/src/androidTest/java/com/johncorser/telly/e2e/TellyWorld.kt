@@ -1,10 +1,12 @@
 package com.johncorser.telly.e2e
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -28,6 +30,7 @@ import com.johncorser.telly.core.ServiceLocator
 import com.johncorser.telly.core.db.TellyDatabase
 import com.johncorser.telly.e2e.fixtures.FixtureServer
 import com.johncorser.telly.features.settings.MediaStoreBackupDocuments
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Shared per-scenario state + the primitive gestures every step builds on:
@@ -46,8 +49,49 @@ class TellyWorld(
     fun launchApp() {
         if (scenario == null) {
             scenario = ActivityScenario.launch(MainActivity::class.java)
+            trackImeAnimations()
         }
     }
+
+    // ---- IME -----------------------------------------------------------------
+
+    /** IME inset animations currently running in the app window (API 30+). */
+    private val imeAnimations = AtomicInteger(0)
+
+    /**
+     * Counts the window's running IME inset animations so steps can wait for
+     * the keyboard to SETTLE before asking for the opposite state. Issue #18:
+     * a hide issued while a show was still animating (the field had just
+     * restarted its input connection) left both animations cancelled-but-
+     * unfinished for the system's 5-10 s timeout, and Compose stayed non-idle
+     * the whole time — the toast window and Espresso's 26 s idle limit both
+     * expired. Below API 30 there are no inset animations to track.
+     */
+    private fun trackImeAnimations() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        imeAnimations.set(0)
+        scenario?.onActivity { activity ->
+            activity.window.decorView.setWindowInsetsAnimationCallback(
+                object : WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    override fun onPrepare(animation: WindowInsetsAnimation) {
+                        if (animation.typeMask and WindowInsets.Type.ime() != 0) imeAnimations.incrementAndGet()
+                    }
+
+                    override fun onProgress(
+                        insets: WindowInsets,
+                        running: MutableList<WindowInsetsAnimation>,
+                    ): WindowInsets = insets
+
+                    override fun onEnd(animation: WindowInsetsAnimation) {
+                        if (animation.typeMask and WindowInsets.Type.ime() != 0) imeAnimations.decrementAndGet()
+                    }
+                },
+            )
+        }
+    }
+
+    /** No IME inset animation is in flight (always true below API 30). */
+    fun imeSettled(): Boolean = imeAnimations.get() <= 0
 
     fun relaunchApp() {
         scenario?.close()

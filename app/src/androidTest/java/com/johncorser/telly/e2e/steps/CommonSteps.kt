@@ -1,6 +1,7 @@
 package com.johncorser.telly.e2e.steps
 
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -119,12 +120,24 @@ class CommonSteps(
             // Compose does not always hide the IME when the field leaves the
             // tree; hide it in-process (never via BACK — a BACK racing the
             // IME's own hide reaches the app and pops the pane under test).
+            // Order matters (issue #18): let the field finish reacting to the
+            // new text (its input-connection restart is a side effect of that
+            // recomposition) and let any IME show animation END before asking
+            // for a hide; a hide that overlaps a running show leaves both
+            // cancelled-but-unfinished and Compose busy for the system's
+            // 5-10 s timeout. One hide per settled state, every retry logged.
+            world.compose.waitForIdle()
+            driver.awaitCondition("IME settled before hide") { world.imeSettled() }
+            var hides = 0
             driver.awaitCondition("IME dismissed") {
-                if (world.imeVisible()) {
-                    world.hideIme()
-                    false
-                } else {
-                    true
+                when {
+                    !world.imeVisible() && world.imeSettled() -> true
+                    world.imeSettled() -> {
+                        if (hides++ > 0) Log.w(TAG, "IME still visible after hide; re-issuing (#$hides)")
+                        world.hideIme()
+                        false
+                    }
+                    else -> false
                 }
             }
             world.compose.waitForIdle()
@@ -146,5 +159,6 @@ class CommonSteps(
 
     private companion object {
         const val MILLIS_PER_SECOND = 1_000L
+        const val TAG = "TellyE2E"
     }
 }
