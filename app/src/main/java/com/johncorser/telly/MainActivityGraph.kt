@@ -1,5 +1,7 @@
 package com.johncorser.telly
 
+import android.util.Log
+import com.johncorser.telly.core.REFRESH_LOG_TAG
 import com.johncorser.telly.core.ServiceLocator
 import com.johncorser.telly.core.epgRefresher
 import com.johncorser.telly.core.searchHistoryStore
@@ -35,7 +37,12 @@ internal fun MainActivity.settingsGraph(loader: PlaylistLoader): SettingsGraph {
         actions =
             SettingsActions(
                 updater = PlaylistUpdater(loader::load, repository, sharedRefreshGate, ServiceLocator.clock),
-                updateEpgNow = { ServiceLocator.epgRefresher(this).refreshAllNow().size },
+                updateEpgNow = {
+                    // Logged so a missing "EPG updated" toast in a leg is diagnosable (#18).
+                    ServiceLocator.epgRefresher(this).refreshAllNow().size.also {
+                        Log.i(REFRESH_LOG_TAG, "Update EPG: $it playlist(s) refreshed")
+                    }
+                },
                 backup = SettingsBackupManager(settings, repository, filesDir),
                 changePlaylistUrl =
                     PlaylistUrlChanger(

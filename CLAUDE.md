@@ -98,6 +98,30 @@ MockWebServer for CI, GitHub Pages demo site for everyone else).
 
 ## Decisions log
 
+- **2026-12-23** Harness: a keyboard hide must never overlap a keyboard show
+  (issue #18 — two one-off leg failures on 2026-12-22). Both failing runs
+  carry the same signature in logcat: the `I type` step's in-process
+  `hideIme()` landed while the IME was still re-binding to the text field
+  (`onStartInput`/`onStartInputView` 5 ms AFTER the hide request, i.e. the
+  field's input-connection restart from the new text raced the hide), and
+  the app's IME inset animations then sat cancelled-but-unfinished until the
+  system gave up on them (`PHASE_CLIENT_ANIMATION_CANCEL … STATUS_TIMEOUT`,
+  5-10 s each). In the search leg Compose was non-idle for the whole
+  26 s Espresso idle budget ("pending recompositions", no frame awaiters)
+  and the results shelf never rendered; in the settings leg the 4 s
+  "EPG updated" toast came and went inside such a window (the refresh
+  itself ran 65 ms after the key, `telly-refresh` logged it). A passing
+  run of the same scenario hides only after the IME has fully settled and
+  the results have composed. 24 isolated re-runs and 5+5 full legs with
+  recomposition probes did not reproduce it, so the fix is the ordering
+  the passing runs already had, made explicit: `TellyWorld` counts the
+  window's running IME inset animations (`WindowInsetsAnimation.Callback`
+  on the decor view, API 30+) and the type step waits for Compose idle,
+  then for the IME to SETTLE, hides ONCE, and re-issues a hide only once
+  the previous attempt has finished animating (logged). `Update EPG` now
+  logs how many playlists it refreshed under `telly-refresh`, so a missing
+  toast is diagnosable from the leg's logcat alone.
+
 - **2026-12-22** Settings pickers focus their current option on open (issue
   #13, Xiaomi MIBOX4: "Settings -> Appearance -> Player -> Panels
   transparency: focus is lost and navigation returns to the main menu").
