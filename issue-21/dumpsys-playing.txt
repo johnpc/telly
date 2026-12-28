@@ -1,0 +1,9 @@
+# During live playback (2026-12-27 21:00 EST)
+$ adb shell dumpsys window | grep -i -E "mHoldScreen|KEEP_SCREEN"
+  mHoldScreenWindow=Window{b42b54f u0 com.johncorser.telly/com.johncorser.telly.MainActivity}
+      fl=KEEP_SCREEN_ON LAYOUT_IN_SCREEN LAYOUT_INSET_DECOR SPLIT_TOUCH HARDWARE_ACCELERATED DRAWS_SYSTEM_BAR_BACKGROUNDS
+$ adb shell dumpsys power | grep -i -E "SCREEN_BRIGHT|holding|mHoldingDisplay|mWakeLockSummary"
+  mWakeLockSummary=0x23
+  mHoldingDisplaySuspendBlocker=true
+  SCREEN_BRIGHT_WAKE_LOCK           'WindowManager/displayId:0' ON_AFTER_RELEASE ACQ=-23s580ms (uid=1000 pid=639 ws=WorkSource{10097 com.johncorser.telly})
+  mWakeLockSummary=0x23

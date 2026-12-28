@@ -1,0 +1,7 @@
+# After leaving the player (HOME pressed; telly backgrounded) (2026-12-27 21:03 EST)
+$ adb shell dumpsys window | grep -i -E "mHoldScreen|KEEP_SCREEN"
+  mHoldScreenWindow=null
+$ adb shell dumpsys power | grep -i -E "SCREEN_BRIGHT|mHoldingDisplay|mWakeLockSummary"
+  mWakeLockSummary=0x0
+  mHoldingDisplaySuspendBlocker=true
+  mWakeLockSummary=0x0
