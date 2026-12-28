@@ -5,6 +5,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import androidx.compose.ui.geometry.Rect
@@ -339,6 +341,23 @@ class TellyWorld(
 
     /** True once the activity finished (BACK at the guide root exits). */
     fun appDestroyed(): Boolean = scenario?.state == Lifecycle.State.DESTROYED
+
+    /**
+     * True while a shown view in the activity's window asks to keep the
+     * screen on — exactly what the window folds into FLAG_KEEP_SCREEN_ON
+     * for the system (issue #21: the TV slept mid-playback).
+     */
+    fun screenHeldAwake(): Boolean {
+        var held = false
+        scenario?.onActivity { activity -> held = holdsScreen(activity.window.decorView) }
+        return held
+    }
+
+    private fun holdsScreen(view: View): Boolean {
+        if (!view.isShown) return false
+        if (view.keepScreenOn) return true
+        return view is ViewGroup && (0 until view.childCount).any { holdsScreen(view.getChildAt(it)) }
+    }
 
     /** True while the soft keyboard covers the activity (first IME show lags). */
     fun imeVisible(): Boolean {

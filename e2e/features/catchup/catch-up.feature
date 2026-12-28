@@ -43,8 +43,10 @@ Feature: Catch-up playback of already-aired programmes
     Then catch-up playback starts for yesterday's programme on channel 1
     When I activate the catch-up transport "Pause" button
     Then catch-up playback is paused with the transport pinned
+    And the screen is allowed to sleep
     When I activate the catch-up transport "Resume" button
     Then the seek transport shows the position readout
+    And the screen is kept awake
 
   Scenario: Previous and next hop between neighbouring archived programmes
     When I long-press dpad left
