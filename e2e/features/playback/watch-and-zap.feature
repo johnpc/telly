@@ -15,6 +15,10 @@ Feature: Watch live TV and zap between channels
     Then playback starts fullscreen on channel 1 "News One"
     And no chrome is visible over the video
 
+  Scenario: Live playback keeps the screen awake
+    Then playback starts fullscreen on channel 1 "News One"
+    And the screen is kept awake
+
   Scenario: The last-watched channel is restored on relaunch
     Given I zapped to channel 2 "News One HD"
     When I relaunch telly
